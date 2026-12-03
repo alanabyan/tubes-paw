@@ -3,7 +3,10 @@
 namespace App\Models;
 
 use App\Enums\CoffeeType;
+use App\Enums\OrderStatus;
 use Database\Factories\ProductFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -46,6 +49,52 @@ class Product extends Model
             'price_per_kg' => 'integer',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Produk yang tampil di katalog.
+     *
+     * @param  Builder<Product>  $query
+     */
+    #[Scope]
+    protected function active(Builder $query): void
+    {
+        $query->where('is_active', true);
+    }
+
+    /**
+     * Tambahkan kolom `reserved_kg`: total kg di pesanan `pending_payment`
+     * yang VA-nya belum kedaluwarsa (PRD Aturan 18).
+     *
+     * @param  Builder<Product>  $query
+     */
+    #[Scope]
+    protected function withReservedKg(Builder $query): void
+    {
+        $query->withSum(['orderItems as reserved_kg' => function (Builder $items): void {
+            $items->whereHas('order', function (Builder $order): void {
+                $order->where('status', OrderStatus::PendingPayment)
+                    ->where('expires_at', '>', now());
+            });
+        }], 'qty_kg');
+    }
+
+    /**
+     * Stok yang masih bisa dibeli = stok fisik − reservasi.
+     *
+     * Butuh scope `withReservedKg()`; tanpa itu reservasi dianggap 0.
+     */
+    public function availableStockKg(): float
+    {
+        return max(0, (float) $this->stock_kg - (float) ($this->reserved_kg ?? 0));
+    }
+
+    /**
+     * Bisa dipesan bila stok tersedia cukup untuk minimal order.
+     */
+    public function canBeOrdered(): bool
+    {
+        return $this->is_active && $this->availableStockKg() >= $this->min_order_kg;
     }
 
     /**

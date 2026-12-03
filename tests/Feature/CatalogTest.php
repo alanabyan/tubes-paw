@@ -1,0 +1,101 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\CoffeeType;
+use App\Enums\OrderStatus;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Product;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class CatalogTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_guest_sees_active_products_with_price_and_stock(): void
+    {
+        Product::factory()->create([
+            'name' => 'Arabika Gayo',
+            'price_per_kg' => 165000,
+            'stock_kg' => 1200,
+            'min_order_kg' => 50,
+        ]);
+
+        $this->get(route('catalog.index'))
+            ->assertOk()
+            ->assertSee('Arabika Gayo')
+            ->assertSee('165.000')
+            ->assertSee('1.200 kg')
+            ->assertSee('50 kg');
+    }
+
+    public function test_inactive_products_are_hidden(): void
+    {
+        Product::factory()->inactive()->create(['name' => 'Produk Disembunyikan']);
+
+        $this->get(route('catalog.index'))->assertDontSee('Produk Disembunyikan');
+    }
+
+    public function test_available_stock_subtracts_unpaid_unexpired_reservations(): void
+    {
+        $product = Product::factory()->create(['stock_kg' => 500]);
+        $this->reserve($product, 80, OrderStatus::PendingPayment, now()->addHours(5));
+
+        $this->assertEquals(420, $this->catalogProduct($product)->availableStockKg());
+        $this->get(route('catalog.index'))->assertSee('420 kg');
+    }
+
+    public function test_expired_paid_and_failed_orders_do_not_reserve_stock(): void
+    {
+        $product = Product::factory()->create(['stock_kg' => 500]);
+        $this->reserve($product, 60, OrderStatus::PendingPayment, now()->subMinute());
+        $this->reserve($product, 70, OrderStatus::Paid, now()->addHours(5));
+        $this->reserve($product, 90, OrderStatus::Expired, now()->subHour());
+
+        $this->assertEquals(500, $this->catalogProduct($product)->availableStockKg());
+    }
+
+    public function test_product_is_out_of_stock_when_available_is_below_minimum_order(): void
+    {
+        $product = Product::factory()->create(['name' => 'Flores Bajawa', 'stock_kg' => 120, 'min_order_kg' => 50]);
+        $this->reserve($product, 80, OrderStatus::PendingPayment, now()->addHours(5));
+
+        $this->assertFalse($this->catalogProduct($product)->canBeOrdered());
+        $this->get(route('catalog.index'))->assertSee('Stok habis');
+    }
+
+    public function test_catalog_can_be_filtered_by_coffee_type(): void
+    {
+        Product::factory()->create(['name' => 'Arabika Toraja', 'type' => CoffeeType::Arabika]);
+        Product::factory()->create(['name' => 'Robusta Dampit', 'type' => CoffeeType::Robusta]);
+
+        $this->get(route('catalog.index', ['jenis' => 'robusta']))
+            ->assertOk()
+            ->assertSee('Robusta Dampit')
+            ->assertDontSee('Arabika Toraja');
+    }
+
+    public function test_unknown_filter_shows_all_products(): void
+    {
+        Product::factory()->create(['name' => 'Arabika Toraja', 'type' => CoffeeType::Arabika]);
+
+        $this->get(route('catalog.index', ['jenis' => 'liberika']))
+            ->assertOk()
+            ->assertSee('Arabika Toraja');
+    }
+
+    private function reserve(Product $product, int $qtyKg, OrderStatus $status, $expiresAt): void
+    {
+        OrderItem::factory()
+            ->for(Order::factory()->state(['status' => $status, 'expires_at' => $expiresAt]))
+            ->for($product)
+            ->create(['qty_kg' => $qtyKg]);
+    }
+
+    private function catalogProduct(Product $product): Product
+    {
+        return Product::query()->withReservedKg()->findOrFail($product->id);
+    }
+}
