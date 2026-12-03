@@ -13,6 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
+
+        // Admin/owner yang sudah login dan membuka /login diarahkan ke dashboard-nya.
+        $middleware->redirectUsersTo(fn (Request $request) => $request->user()->dashboardUrl());
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

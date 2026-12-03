@@ -65,6 +65,17 @@ class User extends Authenticatable
     }
 
     /**
+     * URL dashboard sesuai peran user.
+     */
+    public function dashboardUrl(): string
+    {
+        return match ($this->role) {
+            UserRole::Admin => route('admin.dashboard'),
+            UserRole::Owner => route('owner.dashboard'),
+        };
+    }
+
+    /**
      * Pengajuan restok yang dibuat user ini (admin).
      *
      * @return HasMany<RestockRequest, $this>
