@@ -35,4 +35,24 @@ return [
         ],
     ],
 
+    'midtrans' => [
+        'server_key' => env('MIDTRANS_SERVER_KEY'),
+        'client_key' => env('MIDTRANS_CLIENT_KEY'),
+        'is_production' => (bool) env('MIDTRANS_IS_PRODUCTION', false),
+    ],
+
+    'lalamove' => [
+        'api_key' => env('LALAMOVE_API_KEY'),
+        'api_secret' => env('LALAMOVE_API_SECRET'),
+        'base_url' => env('LALAMOVE_BASE_URL', 'https://rest.sandbox.lalamove.com'),
+        'market' => env('LALAMOVE_MARKET', 'ID'),
+        'language' => env('LALAMOVE_LANGUAGE', 'id_ID'),
+    ],
+
+    'warehouse' => [
+        'address' => env('WAREHOUSE_ADDRESS'),
+        'lat' => env('WAREHOUSE_LAT'),
+        'lng' => env('WAREHOUSE_LNG'),
+    ],
+
 ];
