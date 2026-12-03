@@ -19,6 +19,12 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', Admin\DashboardController::class)->name('dashboard');
+
+        Route::resource('produk', Admin\ProductController::class)
+            ->except(['show', 'destroy'])
+            ->parameters(['produk' => 'product'])
+            ->names('products');
+        Route::patch('/produk/{product}/status', [Admin\ProductController::class, 'toggleActive'])->name('products.toggle-active');
     });
 
     Route::middleware('role:owner')->prefix('owner')->name('owner.')->group(function () {

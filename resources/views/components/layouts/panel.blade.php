@@ -30,14 +30,15 @@
             <nav aria-label="Menu utama" class="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:overflow-visible">
                 @foreach ($menu as $item)
                     @if (Route::has($item['route']))
+                        @php($isActive = request()->routeIs(Str::endsWith($item['route'], '.index') ? Str::beforeLast($item['route'], '.').'.*' : $item['route']))
                         <a
                             href="{{ route($item['route']) }}"
                             @class([
                                 'shrink-0 rounded-lg px-3 py-2 text-sm font-medium transition',
-                                'bg-kopi-800 text-white' => request()->routeIs($item['route']),
-                                'text-stone-600 hover:bg-kopi-50 hover:text-kopi-900' => ! request()->routeIs($item['route']),
+                                'bg-kopi-800 text-white' => $isActive,
+                                'text-stone-600 hover:bg-kopi-50 hover:text-kopi-900' => ! $isActive,
                             ])
-                            @if (request()->routeIs($item['route'])) aria-current="page" @endif
+                            @if ($isActive) aria-current="page" @endif
                         >{{ $item['label'] }}</a>
                     @else
                         <span class="flex shrink-0 cursor-not-allowed items-center gap-2 rounded-lg px-3 py-2 text-sm text-stone-400" aria-disabled="true">
@@ -65,6 +66,12 @@
             </header>
 
             <main class="flex flex-col gap-6 p-5 md:p-8">
+                @if (session('status'))
+                    <div class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-100" role="status">
+                        {{ session('status') }}
+                    </div>
+                @endif
+
                 {{ $slot }}
             </main>
         </div>
