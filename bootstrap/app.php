@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,6 +14,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
+
+        $middleware->alias([
+            'role' => EnsureUserHasRole::class,
+        ]);
 
         // Admin/owner yang sudah login dan membuka /login diarahkan ke dashboard-nya.
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()->dashboardUrl());

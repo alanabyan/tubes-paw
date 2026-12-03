@@ -49,6 +49,14 @@ class Product extends Model
     }
 
     /**
+     * Stok menipis bila stok ≤ batas minimum (PRD Aturan 7).
+     */
+    public function isLowStock(): bool
+    {
+        return (float) $this->stock_kg <= (float) $this->min_stock_kg;
+    }
+
+    /**
      * @return HasMany<ProductPrice, $this>
      */
     public function prices(): HasMany
