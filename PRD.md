@@ -204,7 +204,8 @@ Relasi (satu ke banyak, dibaca dari sisi "satu"):
 
 **Midtrans (Virtual Account, mode sandbox dulu)**
 
-- Buat transaksi VA lewat Core API atau Snap. Simpan `midtrans_order_id`, bank, nomor VA, dan waktu kedaluwarsa.
+- Buat transaksi VA lewat **Core API** (`POST /v2/charge`, `payment_type: bank_transfer`, bank dipilih pelanggan, `custom_expiry` 12 jam). Nomor VA ditampilkan di halaman `/pesanan/{code}` milik kita sendiri, bukan popup Midtrans. Simpan `midtrans_order_id`, bank, nomor VA, dan waktu kedaluwarsa.
+- Hanya `MIDTRANS_SERVER_KEY` yang dipakai (charge dan verifikasi signature); `MIDTRANS_CLIENT_KEY` tidak dibutuhkan untuk VA lewat Core API.
 - Endpoint webhook `POST /webhooks/midtrans`: verifikasi `signature_key` sebelum memproses, dan buat prosesnya idempoten (notifikasi yang sama dua kali tidak memotong stok dua kali).
 - Status yang dipetakan: `settlement` → paid, `expire` → expired, `cancel`/`deny` → failed.
 
@@ -315,4 +316,4 @@ Tenggat 19 Desember 2026. Fase boleh tumpang tindih karena tim ada 5 orang.
 9. Jangan commit `.env` atau kunci API apa pun.
 10. Jika ada yang tidak jelas atau tidak ada di PRD, tanyakan; jangan menebak.
 
-**Belum diputuskan (tanyakan ke tim sebelum mengerjakan):** library peta untuk menandai lokasi pelanggan (usulan: Leaflet + OpenStreetMap karena gratis); alamat dan koordinat gudang Fakoe Kopi; Snap atau Core API untuk Midtrans; provider notifikasi untuk stok menipis (cukup notifikasi di dashboard dan email).
+**Belum diputuskan (tanyakan ke tim sebelum mengerjakan):** library peta untuk menandai lokasi pelanggan (usulan: Leaflet + OpenStreetMap karena gratis); provider notifikasi untuk stok menipis (cukup notifikasi di dashboard dan email).

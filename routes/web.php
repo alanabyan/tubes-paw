@@ -2,11 +2,35 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\MidtransNotificationController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Owner;
+use App\Http\Controllers\TrackOrderController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CatalogController::class, 'index'])->name('catalog.index');
+Route::get('/produk/{product}', [CatalogController::class, 'show'])->whereNumber('product')->name('catalog.show');
+
+Route::controller(CartController::class)->prefix('keranjang')->name('cart.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->name('store');
+    Route::patch('/{product}', 'update')->whereNumber('product')->name('update');
+    Route::delete('/{product}', 'destroy')->whereNumber('product')->name('destroy');
+});
+
+Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
+Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout')->name('checkout.store');
+
+Route::get('/cek-pesanan', [TrackOrderController::class, 'create'])->name('orders.track');
+Route::post('/cek-pesanan', [TrackOrderController::class, 'store'])->middleware('throttle:order-lookup')->name('orders.track.store');
+Route::get('/pesanan/{code}', [OrderController::class, 'show'])->name('orders.show');
+Route::post('/pesanan/{code}/bayar', [OrderController::class, 'pay'])->middleware('throttle:checkout')->name('orders.pay');
+
+// Webhook Midtrans; dikecualikan dari CSRF di bootstrap/app.php, keamanan lewat signature_key.
+Route::post('/midtrans/notification', MidtransNotificationController::class)->name('midtrans.notification');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

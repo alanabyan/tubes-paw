@@ -7,6 +7,7 @@
         ['label' => 'Keranjang', 'route' => 'cart.index'],
         ['label' => 'Cek pesanan', 'route' => 'orders.track'],
     ];
+    $cartCount = app(App\Services\Cart::class)->count();
 @endphp
 
 <x-layouts.base :title="$title" class="flex flex-col">
@@ -25,7 +26,9 @@
                                 'text-stone-600 hover:bg-kopi-100 hover:text-kopi-900' => ! request()->routeIs($item['route']),
                             ])
                             @if (request()->routeIs($item['route'])) aria-current="page" @endif
-                        >{{ $item['label'] }}</a>
+                        >{{ $item['label'] }}@if ($item['route'] === 'cart.index' && $cartCount > 0)
+                            <span class="ml-1 rounded-full bg-kopi-600 px-1.5 py-0.5 text-xs text-white tabular-nums" aria-label="{{ $cartCount }} produk di keranjang" data-cart-count>{{ $cartCount }}</span>
+                        @endif</a>
                     @else
                         <span class="cursor-not-allowed rounded-lg px-3 py-1.5 text-stone-400" aria-disabled="true" title="Segera hadir">{{ $item['label'] }}</span>
                     @endif
@@ -35,6 +38,12 @@
     </header>
 
     <main class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6">
+        @if (session('status'))
+            <div class="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-100" role="status">
+                {{ session('status') }}
+            </div>
+        @endif
+
         {{ $slot }}
     </main>
 

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +19,16 @@ class Order extends Model
 {
     /** @use HasFactory<OrderFactory> */
     use HasFactory;
+
+    /**
+     * Batas waktu bayar VA sejak checkout, dalam jam (PRD Aturan 6).
+     */
+    public const PAYMENT_WINDOW_HOURS = 12;
+
+    /**
+     * Huruf dan angka untuk kode pesanan, tanpa karakter yang mudah tertukar (0/O, 1/I/L).
+     */
+    private const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
     /**
      * The attributes that are mass assignable.
@@ -58,6 +69,22 @@ class Order extends Model
     }
 
     /**
+     * Kode pesanan unik yang mudah dibacakan, misalnya FK-261214-7KQ2M.
+     */
+    public static function generateCode(): string
+    {
+        do {
+            $random = collect(range(1, 5))
+                ->map(fn (): string => self::CODE_ALPHABET[random_int(0, strlen(self::CODE_ALPHABET) - 1)])
+                ->implode('');
+
+            $code = 'FK-'.now()->format('ymd').'-'.$random;
+        } while (self::query()->where('code', $code)->exists());
+
+        return $code;
+    }
+
+    /**
      * @return HasMany<OrderItem, $this>
      */
     public function items(): HasMany
@@ -71,6 +98,27 @@ class Order extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * VA yang masih bisa dibayar (status pending dan belum kedaluwarsa).
+     *
+     * @return HasOne<Payment, $this>
+     */
+    public function activePayment(): HasOne
+    {
+        return $this->hasOne(Payment::class)
+            ->where('status', PaymentStatus::Pending)
+            ->where('expires_at', '>', now())
+            ->latest('id');
+    }
+
+    /**
+     * Pesanan masih menunggu pembayaran dan belum lewat batas waktu bayar.
+     */
+    public function isAwaitingPayment(): bool
+    {
+        return $this->status === OrderStatus::PendingPayment && $this->expires_at->isFuture();
     }
 
     /**

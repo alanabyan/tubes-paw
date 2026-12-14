@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -25,5 +28,11 @@ class AppServiceProvider extends ServiceProvider
             'create' => 'tambah',
             'edit' => 'ubah',
         ]);
+
+        // PRD bagian keamanan: batasi laju checkout per IP.
+        RateLimiter::for('checkout', fn (Request $request): Limit => Limit::perMinute(5)->by($request->ip()));
+
+        // PRD bagian keamanan: batasi percobaan menebak kode pesanan + no. HP/email.
+        RateLimiter::for('order-lookup', fn (Request $request): Limit => Limit::perMinute(10)->by($request->ip()));
     }
 }

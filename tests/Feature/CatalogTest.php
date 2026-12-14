@@ -86,6 +86,59 @@ class CatalogTest extends TestCase
             ->assertSee('Arabika Toraja');
     }
 
+    public function test_catalog_card_links_to_product_detail(): void
+    {
+        $product = Product::factory()->create();
+
+        $this->get(route('catalog.index'))->assertSee(route('catalog.show', $product));
+    }
+
+    public function test_guest_sees_product_detail_with_quantity_form(): void
+    {
+        $product = Product::factory()->create([
+            'name' => 'Arabika Toraja Sapan',
+            'origin' => 'Toraja Utara, Sulawesi Selatan',
+            'price_per_kg' => 175000,
+            'stock_kg' => 800,
+            'min_order_kg' => 50,
+        ]);
+        $this->reserve($product, 100, OrderStatus::PendingPayment, now()->addHours(5));
+
+        $this->get(route('catalog.show', $product))
+            ->assertOk()
+            ->assertSee('Arabika Toraja Sapan')
+            ->assertSee('Toraja Utara, Sulawesi Selatan')
+            ->assertSee('175.000')
+            ->assertSee('700 kg')
+            ->assertSee('name="qty_kg"', false)
+            ->assertSee('min="50"', false)
+            ->assertSee('max="700"', false)
+            ->assertSee('8.750.000');
+    }
+
+    public function test_product_detail_shows_out_of_stock_message_without_form(): void
+    {
+        $product = Product::factory()->create(['stock_kg' => 30, 'min_order_kg' => 50]);
+
+        $this->get(route('catalog.show', $product))
+            ->assertOk()
+            ->assertSee('Stok habis')
+            ->assertDontSee('name="qty_kg"', false);
+    }
+
+    public function test_inactive_product_detail_is_not_found(): void
+    {
+        $product = Product::factory()->inactive()->create();
+
+        $this->get(route('catalog.show', $product))->assertNotFound();
+    }
+
+    public function test_unknown_product_detail_is_not_found(): void
+    {
+        $this->get('/produk/999')->assertNotFound();
+        $this->get('/produk/abc')->assertNotFound();
+    }
+
     private function reserve(Product $product, int $qtyKg, OrderStatus $status, $expiresAt): void
     {
         OrderItem::factory()

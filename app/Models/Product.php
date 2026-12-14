@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Number;
 
 /**
  * Produk biji kopi. Stok hanya boleh berubah lewat stock_movements (PRD Aturan 4).
@@ -95,6 +96,30 @@ class Product extends Model
     public function canBeOrdered(): bool
     {
         return $this->is_active && $this->availableStockKg() >= $this->min_order_kg;
+    }
+
+    /**
+     * Alasan jumlah tidak bisa dipesan, atau null bila valid (PRD Aturan 1, 18).
+     *
+     * Butuh scope `withReservedKg()` agar reservasi ikut dihitung.
+     */
+    public function orderQuantityProblem(int $qtyKg): ?string
+    {
+        $availableKg = (int) floor($this->availableStockKg());
+
+        if (! $this->is_active || $availableKg < $this->min_order_kg) {
+            return "Stok {$this->name} sedang habis.";
+        }
+
+        if ($qtyKg < $this->min_order_kg) {
+            return "Minimal order {$this->name} adalah ".Number::format($this->min_order_kg, locale: 'id').' kg.';
+        }
+
+        if ($qtyKg > $availableKg) {
+            return "Stok {$this->name} yang tersedia tinggal ".Number::format($availableKg, locale: 'id').' kg.';
+        }
+
+        return null;
     }
 
     /**

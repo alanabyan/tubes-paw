@@ -32,4 +32,17 @@ class CatalogController extends Controller
             'selectedType' => $selectedType,
         ]);
     }
+
+    /**
+     * Detail produk dan form jumlah kg (PRD C1, C2). Produk nonaktif tidak bisa dibuka.
+     */
+    public function show(int $product): View
+    {
+        $product = Product::query()->active()->withReservedKg()->findOrFail($product);
+
+        return view('catalog.show', [
+            'product' => $product,
+            'availableKg' => (int) floor($product->availableStockKg()),
+        ]);
+    }
 }
