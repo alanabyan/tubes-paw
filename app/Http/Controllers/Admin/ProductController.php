@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\SyncStockAlert;
 use App\Actions\UpdateProductPrice;
 use App\Enums\CoffeeType;
 use App\Http\Controllers\Controller;
@@ -52,12 +53,15 @@ class ProductController extends Controller
         ]);
     }
 
-    public function update(ProductRequest $request, Product $product, UpdateProductPrice $updatePrice): RedirectResponse
+    public function update(ProductRequest $request, Product $product, UpdateProductPrice $updatePrice, SyncStockAlert $syncStockAlert): RedirectResponse
     {
-        DB::transaction(function () use ($request, $product, $updatePrice): void {
+        DB::transaction(function () use ($request, $product, $updatePrice, $syncStockAlert): void {
             $product->update($request->safe()->except('price_per_kg'));
 
             $updatePrice->handle($product, $request->integer('price_per_kg'), $request->user());
+
+            // Batas stok minimum bisa berubah, jadi alert stok menipis ikut diselaraskan.
+            $syncStockAlert->handle($product);
         });
 
         return redirect()->route('admin.products.index')

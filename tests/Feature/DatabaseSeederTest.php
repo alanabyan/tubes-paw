@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\StockAlertStatus;
 use App\Enums\UserRole;
 use App\Models\Product;
 use App\Models\ProductPrice;
+use App\Models\StockAlert;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\User;
@@ -46,6 +48,16 @@ class DatabaseSeederTest extends TestCase
                 ProductPrice::whereBelongsTo($product)->whereNull('effective_to')->sole()->price_per_kg,
             );
         }
+    }
+
+    public function test_seeder_opens_low_stock_alert_for_product_below_minimum(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $alert = StockAlert::query()->where('status', StockAlertStatus::Open)->sole();
+
+        $this->assertSame('Arabika Flores Bajawa', $alert->product->name);
+        $this->assertSame(1, User::query()->admins()->sole()->unreadNotifications()->count());
     }
 
     public function test_seeder_can_run_twice_without_duplicates(): void

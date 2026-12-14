@@ -14,10 +14,13 @@ use Illuminate\Support\Facades\DB;
  *
  * Mutasi dicatat di stock_movements (positif = masuk, negatif = keluar) dan
  * stock_kg diperbarui di transaksi yang sama, dengan baris produk dikunci.
- * Stok tidak pernah boleh menjadi negatif.
+ * Stok tidak pernah boleh menjadi negatif. Setelah stok berubah, alert stok
+ * menipis diselaraskan (PRD Aturan 7).
  */
 class ApplyStockMovement
 {
+    public function __construct(private SyncStockAlert $syncStockAlert) {}
+
     /**
      * @throws DomainException bila stok akan menjadi negatif.
      */
@@ -45,6 +48,8 @@ class ApplyStockMovement
             ]);
 
             $product->forceFill(['stock_kg' => $newStockKg])->save();
+
+            $this->syncStockAlert->handle($product);
 
             return $movement;
         });

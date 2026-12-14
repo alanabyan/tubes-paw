@@ -8,9 +8,12 @@ use App\Enums\StockMovementType;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\User;
+use App\Notifications\OrderNeedsRefundNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * Menerapkan status transaksi Midtrans ke payments dan orders (PRD Alur 1 langkah 6–8, Aturan 19).
@@ -88,7 +91,7 @@ class HandleMidtransNotification
                 'paid' => $paidAmount,
                 'total' => $order->total,
             ]);
-            $order->update(['status' => OrderStatus::NeedsRefund]);
+            $this->markNeedsRefund($order, 'Jumlah yang dibayar tidak sama dengan total pesanan.');
 
             return;
         }
@@ -121,7 +124,7 @@ class HandleMidtransNotification
                 'qty_kg' => $shortItem->qty_kg,
                 'stock_kg' => $products[$shortItem->product_id]->stock_kg,
             ]);
-            $order->update(['status' => OrderStatus::NeedsRefund]);
+            $this->markNeedsRefund($order, 'Pembayaran sudah diterima, tetapi stok fisik tidak cukup.');
 
             return;
         }
@@ -136,6 +139,18 @@ class HandleMidtransNotification
         }
 
         $order->update(['status' => OrderStatus::Paid]);
+    }
+
+    /**
+     * Tandai needs_refund dan beri tahu semua admin setelah transaksi selesai (Aturan 19).
+     */
+    private function markNeedsRefund(Order $order, string $reason): void
+    {
+        $order->update(['status' => OrderStatus::NeedsRefund]);
+
+        DB::afterCommit(function () use ($order, $reason): void {
+            Notification::send(User::query()->admins()->get(), new OrderNeedsRefundNotification($order, $reason));
+        });
     }
 
     private function markExpired(Payment $payment, Order $order): void

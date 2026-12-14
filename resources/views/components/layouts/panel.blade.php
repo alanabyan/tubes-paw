@@ -55,6 +55,7 @@
                 <h1 class="text-lg font-semibold text-kopi-900">{{ $title }}</h1>
 
                 <div class="flex items-center gap-3">
+                    <x-notification-bell />
                     <span class="hidden text-sm text-stone-500 sm:inline">{{ $user->name }}</span>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

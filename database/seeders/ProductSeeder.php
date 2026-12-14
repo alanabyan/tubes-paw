@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Actions\ApplyStockMovement;
 use App\Enums\CoffeeType;
 use App\Enums\StockMovementType;
 use App\Enums\UserRole;
@@ -47,13 +48,8 @@ class ProductSeeder extends Seeder
                     'is_active' => true,
                 ]);
 
-                $product->stockMovements()->create([
-                    'user_id' => $admin->id,
-                    'type' => StockMovementType::Adjustment,
-                    'qty_kg' => $data['stock_kg'],
-                    'note' => 'Stok awal (seeder)',
-                ]);
-                $product->forceFill(['stock_kg' => $data['stock_kg']])->save();
+                // Lewat ApplyStockMovement supaya mutasi tercatat dan alert stok menipis ikut dibuat.
+                app(ApplyStockMovement::class)->handle($product, $data['stock_kg'], StockMovementType::Adjustment, $admin, 'Stok awal (seeder)');
 
                 $product->prices()->create([
                     'price_per_kg' => $data['price_per_kg'],

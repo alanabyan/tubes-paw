@@ -7,6 +7,7 @@ use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CronController;
 use App\Http\Controllers\MidtransNotificationController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Owner;
 use App\Http\Controllers\TrackOrderController;
@@ -44,6 +45,10 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
+    Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifikasi/baca-semua', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('/notifikasi/{notification}', [NotificationController::class, 'open'])->whereUuid('notification')->name('notifications.open');
+
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', Admin\DashboardController::class)->name('dashboard');
 
@@ -52,6 +57,10 @@ Route::middleware('auth')->group(function () {
             ->parameters(['produk' => 'product'])
             ->names('products');
         Route::patch('/produk/{product}/status', [Admin\ProductController::class, 'toggleActive'])->name('products.toggle-active');
+
+        Route::resource('supplier', Admin\SupplierController::class)
+            ->except(['show'])
+            ->names('suppliers');
     });
 
     Route::middleware('role:owner')->prefix('owner')->name('owner.')->group(function () {
