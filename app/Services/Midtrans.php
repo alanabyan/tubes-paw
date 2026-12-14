@@ -24,24 +24,6 @@ class Midtrans
     }
 
     /**
-     * Cek signature_key notifikasi: SHA512(order_id + status_code + gross_amount + server key).
-     *
-     * @param  array<string, mixed>  $payload
-     */
-    public function hasValidSignature(array $payload): bool
-    {
-        $serverKey = (string) config('services.midtrans.server_key');
-
-        if ($serverKey === '' || ! is_string($payload['signature_key'] ?? null)) {
-            return false;
-        }
-
-        $expected = hash('sha512', ($payload['order_id'] ?? '').($payload['status_code'] ?? '').($payload['gross_amount'] ?? '').$serverKey);
-
-        return hash_equals($expected, $payload['signature_key']);
-    }
-
-    /**
      * Ambil status transaksi langsung dari Midtrans (GET /v2/{order_id}/status).
      *
      * Bentuk balasannya sama dengan isi notifikasi webhook.

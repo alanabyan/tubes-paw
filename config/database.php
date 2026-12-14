@@ -97,6 +97,14 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            /*
+             * Pooler Neon (PgBouncer mode transaction) tidak cocok dengan prepared
+             * statement sisi server milik PDO: query di dalam transaksi gagal dengan
+             * "current transaction is aborted". Emulasi prepare di PHP menghindarinya.
+             */
+            'options' => extension_loaded('pdo_pgsql') ? [
+                PDO::ATTR_EMULATE_PREPARES => (bool) env('DB_EMULATE_PREPARES', true),
+            ] : [],
         ],
 
         /*

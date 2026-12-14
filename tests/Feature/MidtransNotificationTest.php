@@ -47,27 +47,44 @@ class MidtransNotificationTest extends TestCase
         $this->assertDatabaseCount('stock_movements', 1);
     }
 
-    public function test_invalid_signature_is_rejected(): void
+    public function test_forged_notification_cannot_mark_order_paid(): void
     {
         [$order, $payment, $product] = $this->pendingOrderWithPayment(stockKg: 500, qtyKg: 120, pricePerKg: 100000);
+        $this->fakeStatus($payment, 'pending', 12000000);
 
+        // Penyerang mengirim "settlement", tetapi status asli di Midtrans masih pending.
         $this->postJson(route('midtrans.notification'), [
             'order_id' => $payment->midtrans_order_id,
-            'status_code' => '200',
-            'gross_amount' => '12000000.00',
             'transaction_status' => 'settlement',
-            'signature_key' => str_repeat('a', 128),
-        ])->assertForbidden();
+            'gross_amount' => '12000000.00',
+        ])->assertOk();
 
         $this->assertSame(OrderStatus::PendingPayment, $order->fresh()->status);
         $this->assertEquals(500, $product->fresh()->stock_kg);
     }
 
+    public function test_notification_is_retried_when_midtrans_status_api_fails(): void
+    {
+        [$order, $payment] = $this->pendingOrderWithPayment(stockKg: 500, qtyKg: 120, pricePerKg: 100000);
+        Http::fake(['api.sandbox.midtrans.com/*' => Http::response(['status_message' => 'down'], 503)]);
+
+        $this->postJson(route('midtrans.notification'), ['order_id' => $payment->midtrans_order_id])
+            ->assertServiceUnavailable();
+
+        $this->assertSame(OrderStatus::PendingPayment, $order->fresh()->status);
+    }
+
     public function test_unknown_order_id_is_acknowledged(): void
     {
-        $payload = $this->signedPayload('payment_notif_test_123', 'settlement', 10000);
+        Http::fake();
 
-        $this->postJson(route('midtrans.notification'), $payload)->assertOk();
+        $this->postJson(route('midtrans.notification'), [
+            'order_id' => 'payment_notif_test_M478787176_5850975f',
+            'transaction_status' => 'settlement',
+            'signature_key' => 'contoh',
+        ])->assertOk();
+
+        Http::assertNothingSent();
     }
 
     public function test_paid_order_with_insufficient_physical_stock_needs_refund(): void
@@ -209,30 +226,32 @@ class MidtransNotificationTest extends TestCase
     }
 
     /**
+     * Kirim notifikasi webhook; status aslinya dibalas oleh API status Midtrans palsu.
+     *
      * @param  array<string, mixed>  $extra
      */
     private function notify(Payment $payment, string $transactionStatus, int $grossAmount, array $extra = [], string $statusCode = '200'): TestResponse
     {
-        return $this->postJson(
-            route('midtrans.notification'),
-            [...$this->signedPayload($payment->midtrans_order_id, $transactionStatus, $grossAmount, $statusCode), ...$extra],
-        );
+        $this->fakeStatus($payment, $transactionStatus, $grossAmount, $extra, $statusCode);
+
+        return $this->postJson(route('midtrans.notification'), [
+            'order_id' => $payment->midtrans_order_id,
+            'transaction_status' => $transactionStatus,
+        ]);
     }
 
     /**
-     * @return array<string, string>
+     * @param  array<string, mixed>  $extra
      */
-    private function signedPayload(string $orderId, string $transactionStatus, int $grossAmount, string $statusCode = '200'): array
+    private function fakeStatus(Payment $payment, string $transactionStatus, int $grossAmount, array $extra = [], string $statusCode = '200'): void
     {
-        $grossAmount = number_format($grossAmount, 2, '.', '');
-
-        return [
-            'order_id' => $orderId,
+        Http::fake(["api.sandbox.midtrans.com/v2/{$payment->midtrans_order_id}/status" => Http::response([
             'status_code' => $statusCode,
-            'gross_amount' => $grossAmount,
+            'order_id' => $payment->midtrans_order_id,
+            'gross_amount' => number_format($grossAmount, 2, '.', ''),
             'transaction_status' => $transactionStatus,
             'payment_type' => 'bank_transfer',
-            'signature_key' => hash('sha512', $orderId.$statusCode.$grossAmount.'SB-Mid-server-test'),
-        ];
+            ...$extra,
+        ])]);
     }
 }
