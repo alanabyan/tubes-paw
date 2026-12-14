@@ -27,7 +27,10 @@ class SyncPaymentStatus
         private HandleMidtransNotification $handleNotification,
     ) {}
 
-    public function handle(Order $order): void
+    /**
+     * @param  bool  $throttle  false untuk tugas terjadwal yang memang harus selalu bertanya ke Midtrans.
+     */
+    public function handle(Order $order, bool $throttle = true): void
     {
         if ($order->status !== OrderStatus::PendingPayment) {
             return;
@@ -39,7 +42,7 @@ class SyncPaymentStatus
             return;
         }
 
-        $allowed = RateLimiter::attempt(
+        $allowed = ! $throttle || RateLimiter::attempt(
             'midtrans-sync:'.$order->id,
             1,
             fn (): bool => true,

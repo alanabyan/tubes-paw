@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\CronController;
 use App\Http\Controllers\MidtransNotificationController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Owner;
@@ -31,6 +32,9 @@ Route::post('/pesanan/{code}/bayar', [OrderController::class, 'pay'])->middlewar
 
 // Webhook Midtrans; dikecualikan dari CSRF di bootstrap/app.php, keamanan lewat signature_key.
 Route::post('/midtrans/notification', MidtransNotificationController::class)->name('midtrans.notification');
+
+// Dipanggil Vercel Cron (lihat vercel.json), dilindungi CRON_SECRET.
+Route::get('/cron/expire-orders', [CronController::class, 'expireOrders'])->name('cron.expire-orders');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

@@ -41,6 +41,14 @@ return [
         'is_production' => (bool) env('MIDTRANS_IS_PRODUCTION', false),
     ],
 
+    /*
+     * Rahasia untuk endpoint /cron/* yang dipanggil Vercel Cron
+     * (Vercel mengirim header "Authorization: Bearer <CRON_SECRET>").
+     */
+    'cron' => [
+        'secret' => env('CRON_SECRET'),
+    ],
+
     'lalamove' => [
         'api_key' => env('LALAMOVE_API_KEY'),
         'api_secret' => env('LALAMOVE_API_SECRET'),
