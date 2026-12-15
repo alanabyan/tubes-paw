@@ -27,7 +27,7 @@ class LalamoveWebhookController extends Controller
         }
 
         if (! $lalamove->hasValidWebhookSignature($rawBody, '/'.ltrim($request->path(), '/'))) {
-            Log::warning('Webhook Lalamove ditolak: signature tidak valid', [
+            Log::error('Webhook Lalamove ditolak: signature tidak valid', [
                 'event_id' => $request->input('eventId'),
                 'event_type' => $request->input('eventType'),
                 'path' => '/'.ltrim($request->path(), '/'),

@@ -113,6 +113,26 @@ class Lalamove
     }
 
     /**
+     * Data driver sebuah order (GET /v3/orders/{orderId}/drivers/{driverId}).
+     *
+     * Lalamove hanya memberikannya sejak driver ditugaskan; di luar itu dibalas 403.
+     *
+     * @return array{name: ?string, phone: ?string, plate: ?string}
+     *
+     * @throws LalamoveException
+     */
+    public function driver(string $orderId, string $driverId): array
+    {
+        $response = $this->request('GET', '/v3/orders/'.rawurlencode($orderId).'/drivers/'.rawurlencode($driverId));
+
+        return [
+            'name' => $response->json('data.name') ?: null,
+            'phone' => $response->json('data.phone') ?: null,
+            'plate' => $response->json('data.plateNumber') ?: null,
+        ];
+    }
+
+    /**
      * Daftarkan URL webhook (PATCH /v3/webhook). Lalamove langsung mengetes URL
      * itu dan menolak bila tidak dibalas 200, jadi route-nya harus sudah online.
      *

@@ -7,8 +7,11 @@ use App\Enums\OrderStatus;
 use App\Models\Delivery;
 use App\Models\User;
 use App\Notifications\CourierNeedsAttentionNotification;
+use App\Services\Lalamove;
+use App\Services\LalamoveException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -25,6 +28,13 @@ class HandleLalamoveWebhook
      * Status yang membuat kurir harus dipesan ulang.
      */
     private const FAILED_STATUSES = [DeliveryStatus::Canceled, DeliveryStatus::Rejected, DeliveryStatus::Expired];
+
+    /**
+     * Status yang berarti sudah ada driver untuk order ini.
+     */
+    private const DRIVER_STATUSES = [DeliveryStatus::OnGoing, DeliveryStatus::PickedUp, DeliveryStatus::Completed];
+
+    public function __construct(private Lalamove $lalamove) {}
 
     /**
      * @param  array<string, mixed>  $payload
@@ -114,6 +124,13 @@ class HandleLalamoveWebhook
             $delivery->fill(['driver_name' => null, 'driver_phone' => null, 'plate' => null]);
         }
 
+        $driverId = data_get($payload, 'data.order.driverId');
+
+        // Cadangan bila event DRIVER_ASSIGNED tidak masuk: ambil data driver dari API.
+        if (in_array($status, self::DRIVER_STATUSES, true) && $delivery->driver_name === null && is_string($driverId) && $driverId !== '') {
+            $this->fillDriverFromApi($delivery, $driverId);
+        }
+
         $delivery->save();
 
         $order = $delivery->order;
@@ -129,21 +146,39 @@ class HandleLalamoveWebhook
         }
     }
 
+    private function fillDriverFromApi(Delivery $delivery, string $driverId): void
+    {
+        try {
+            $driver = $this->lalamove->driver($delivery->lalamove_order_id, $driverId);
+        } catch (LalamoveException $exception) {
+            Log::warning('Data driver Lalamove belum bisa diambil', ['delivery_id' => $delivery->id, 'error' => $exception->getMessage()]);
+
+            return;
+        }
+
+        $delivery->fill(['driver_name' => $driver['name'], 'driver_phone' => $driver['phone'], 'plate' => $driver['plate']]);
+    }
+
     /**
-     * Waktu kejadian: data.updatedAt, atau timestamp (detik) bila tidak ada.
+     * Waktu kejadian dari timestamp (detik Unix), sesuai saran Lalamove untuk mengurutkan event.
+     *
+     * data.updatedAt tidak dipakai lebih dulu: di sandbox isinya jam lokal berakhiran "Z"
+     * (7 jam meleset) dan hanya sampai menit.
      *
      * @param  array<string, mixed>  $payload
      */
     private function eventTime(array $payload): Carbon
     {
-        $updatedAt = data_get($payload, 'data.updatedAt');
-
-        if (is_string($updatedAt) && $updatedAt !== '') {
-            return Carbon::parse($updatedAt)->timezone(config('app.timezone'));
-        }
-
         $timestamp = data_get($payload, 'timestamp');
 
-        return is_numeric($timestamp) ? Carbon::createFromTimestamp((int) $timestamp, config('app.timezone')) : now();
+        if (is_numeric($timestamp)) {
+            $seconds = (int) $timestamp > 9_999_999_999 ? intdiv((int) $timestamp, 1000) : (int) $timestamp;
+
+            return Carbon::createFromTimestamp($seconds, config('app.timezone'));
+        }
+
+        $updatedAt = data_get($payload, 'data.updatedAt');
+
+        return is_string($updatedAt) && $updatedAt !== '' ? Carbon::parse($updatedAt)->timezone(config('app.timezone')) : now();
     }
 }
