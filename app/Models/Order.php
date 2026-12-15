@@ -114,6 +114,25 @@ class Order extends Model
     }
 
     /**
+     * Pembayaran VA yang melunasi pesanan ini.
+     *
+     * @return HasOne<Payment, $this>
+     */
+    public function paidPayment(): HasOne
+    {
+        return $this->hasOne(Payment::class)->where('status', PaymentStatus::Paid)->latest('paid_at');
+    }
+
+    /**
+     * Bukti bayar hanya untuk pesanan yang lunas dan tidak sedang menunggu pengembalian dana.
+     */
+    public function hasPaymentReceipt(): bool
+    {
+        return in_array($this->status, OrderStatus::sold(), true)
+            && ($this->relationLoaded('paidPayment') ? $this->paidPayment !== null : $this->paidPayment()->exists());
+    }
+
+    /**
      * Pesanan masih menunggu pembayaran dan belum lewat batas waktu bayar.
      */
     public function isAwaitingPayment(): bool

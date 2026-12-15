@@ -12,15 +12,23 @@
             <p class="text-sm text-stone-500">Dibuat {{ $order->created_at->translatedFormat('j F Y, H:i') }} WIB · {{ $order->delivery_type->label() }}</p>
         </div>
 
-        <span @class([
-            'w-fit rounded-full px-3 py-1 text-sm font-medium',
-            'bg-amber-100 text-amber-900' => $awaitingPayment,
-            'bg-stone-200 text-stone-700' => $paymentWindowOver || in_array($status, [App\Enums\OrderStatus::Expired, App\Enums\OrderStatus::Failed], true),
-            'bg-red-100 text-red-800' => $status === App\Enums\OrderStatus::NeedsRefund,
-            'bg-emerald-100 text-emerald-800' => ! $awaitingPayment && ! $paymentWindowOver && ! in_array($status, [App\Enums\OrderStatus::Expired, App\Enums\OrderStatus::Failed, App\Enums\OrderStatus::NeedsRefund], true),
-        ]) data-order-status>
-            {{ $paymentWindowOver ? App\Enums\OrderStatus::Expired->label() : $status->label() }}
-        </span>
+        <div class="flex flex-wrap items-center gap-3">
+            @if ($order->hasPaymentReceipt())
+                <a href="{{ route('orders.receipt', $order->code) }}" class="inline-flex w-fit items-center gap-2 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-kopi-800 ring-1 ring-kopi-200 transition hover:bg-kopi-50" data-receipt-download>
+                    <svg viewBox="0 0 20 20" fill="currentColor" class="size-4" aria-hidden="true"><path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.69L6.28 8.47a.75.75 0 0 0-1.06 1.06l4.25 4.25a.75.75 0 0 0 1.06 0l4.25-4.25a.75.75 0 1 0-1.06-1.06l-2.97 2.97V2.75Z"/><path d="M3.5 13.75a.75.75 0 0 0-1.5 0v1.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-1.5a.75.75 0 0 0-1.5 0v1.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-1.5Z"/></svg>
+                    Download bukti bayar (PDF)
+                </a>
+            @endif
+            <span @class([
+                'w-fit rounded-full px-3 py-1 text-sm font-medium',
+                'bg-amber-100 text-amber-900' => $awaitingPayment,
+                'bg-stone-200 text-stone-700' => $paymentWindowOver || in_array($status, [App\Enums\OrderStatus::Expired, App\Enums\OrderStatus::Failed], true),
+                'bg-red-100 text-red-800' => $status === App\Enums\OrderStatus::NeedsRefund,
+                'bg-emerald-100 text-emerald-800' => ! $awaitingPayment && ! $paymentWindowOver && ! in_array($status, [App\Enums\OrderStatus::Expired, App\Enums\OrderStatus::Failed, App\Enums\OrderStatus::NeedsRefund], true),
+            ]) data-order-status>
+                {{ $paymentWindowOver ? App\Enums\OrderStatus::Expired->label() : $status->label() }}
+            </span>
+        </div>
     </div>
 
     <p class="rounded-lg bg-kopi-100/60 px-4 py-3 text-sm text-kopi-900">
@@ -30,7 +38,14 @@
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div class="flex flex-col gap-6">
             @if ($awaitingPayment && $payment)
-                <section class="flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-kopi-100" aria-labelledby="va-heading">
+                <section
+                    class="flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-kopi-100"
+                    aria-labelledby="va-heading"
+                    data-payment-watch
+                    data-status-url="{{ route('orders.status', $order->code) }}"
+                    data-current-status="{{ $order->status->value }}"
+                    data-expires-at="{{ $order->expires_at->toIso8601String() }}"
+                >
                     <h2 id="va-heading" class="text-lg font-semibold text-kopi-950">Bayar lewat Virtual Account {{ $payment->bank->label() }}</h2>
 
                     <div class="flex flex-col gap-1">
@@ -58,7 +73,13 @@
                         <li>Pastikan jumlahnya sama persis, lalu selesaikan pembayaran.</li>
                     </ol>
 
-                    <p class="text-xs text-stone-500">Status berubah otomatis setelah pembayaran diterima. Muat ulang halaman ini untuk melihat status terbaru.</p>
+                    <p class="flex items-center gap-2 text-xs text-stone-500" role="status" data-payment-watch-status>
+                        <span class="relative flex size-2" aria-hidden="true">
+                            <span class="absolute inline-flex size-full animate-ping rounded-full bg-amber-400 opacity-75 motion-reduce:animate-none"></span>
+                            <span class="relative inline-flex size-2 rounded-full bg-amber-500"></span>
+                        </span>
+                        Menunggu pembayaran. Halaman ini diperbarui otomatis begitu pembayaran diterima.
+                    </p>
                 </section>
             @elseif ($awaitingPayment)
                 <form method="POST" action="{{ route('orders.pay', $order->code) }}" class="flex flex-col gap-4">

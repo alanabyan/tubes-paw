@@ -10,7 +10,15 @@
             <h2 class="font-mono text-2xl font-semibold tracking-tight text-kopi-950">{{ $order->code }}</h2>
             <p class="text-sm text-stone-500">Dibuat {{ $order->created_at->translatedFormat('j F Y, H:i') }} WIB · {{ $order->delivery_type->label() }}</p>
         </div>
-        <x-order-status :order="$order" class="text-sm" />
+        <div class="flex flex-wrap items-center gap-3">
+            @if ($order->hasPaymentReceipt())
+                <a href="{{ route('admin.orders.receipt', $order) }}" class="inline-flex w-fit items-center gap-2 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-kopi-800 ring-1 ring-kopi-200 transition hover:bg-kopi-50" data-receipt-download>
+                    <svg viewBox="0 0 20 20" fill="currentColor" class="size-4" aria-hidden="true"><path d="M10.75 2.75a.75.75 0 0 0-1.5 0v8.69L6.28 8.47a.75.75 0 0 0-1.06 1.06l4.25 4.25a.75.75 0 0 0 1.06 0l4.25-4.25a.75.75 0 1 0-1.06-1.06l-2.97 2.97V2.75Z"/><path d="M3.5 13.75a.75.75 0 0 0-1.5 0v1.5A2.75 2.75 0 0 0 4.75 18h10.5A2.75 2.75 0 0 0 18 15.25v-1.5a.75.75 0 0 0-1.5 0v1.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-1.5Z"/></svg>
+                    Download bukti bayar (PDF)
+                </a>
+            @endif
+            <x-order-status :order="$order" class="text-sm" />
+        </div>
     </div>
 
     @foreach (['order', 'courier'] as $errorKey)

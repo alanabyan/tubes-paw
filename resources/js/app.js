@@ -55,3 +55,62 @@ if (document.querySelector('[data-delivery-panel]')) {
 if (document.querySelector('[data-sales-chart]')) {
     import('./sales-chart.js');
 }
+
+// Halaman pesanan: cek status bayar berkala, muat ulang begitu status berubah (mis. lunas).
+const paymentWatch = document.querySelector('[data-payment-watch]');
+
+if (paymentWatch) {
+    const POLL_MS = 5000;
+    const { statusUrl, currentStatus, expiresAt } = paymentWatch.dataset;
+    let timer = null;
+    let checking = false;
+
+    const check = async () => {
+        if (checking || document.hidden) {
+            return;
+        }
+
+        checking = true;
+
+        try {
+            const response = await fetch(statusUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+
+            if (response.ok) {
+                const { status } = await response.json();
+
+                if (status !== currentStatus) {
+                    window.location.reload();
+
+                    return;
+                }
+            }
+        } catch {
+            // Koneksi putus sebentar: coba lagi di putaran berikutnya.
+        } finally {
+            checking = false;
+        }
+    };
+
+    const start = () => {
+        clearInterval(timer);
+        timer = setInterval(check, POLL_MS);
+    };
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            clearInterval(timer);
+        } else {
+            check();
+            start();
+        }
+    });
+
+    start();
+
+    // Saat batas waktu bayar lewat, tampilkan keadaan kedaluwarsa tanpa harus dimuat ulang manual.
+    const msUntilExpiry = new Date(expiresAt).getTime() - Date.now();
+
+    if (msUntilExpiry > 0 && msUntilExpiry < 2 ** 31) {
+        setTimeout(() => window.location.reload(), msUntilExpiry + 1000);
+    }
+}

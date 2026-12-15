@@ -12,9 +12,11 @@ use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PickUpOrderRequest;
 use App\Models\Order;
+use App\Services\PaymentReceipt;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Number;
 use Illuminate\View\View;
@@ -70,9 +72,18 @@ class OrderController extends Controller
                 'delivery.bookedBy',
                 'delivery.trackingLogs' => fn ($query) => $query->latest('logged_at')->latest('id'),
                 'handledBy',
+                'paidPayment',
                 'payments' => fn ($query) => $query->latest('id'),
             ]),
         ]);
+    }
+
+    /**
+     * Unduh bukti bayar (PDF) pesanan, sama dengan yang diterima pelanggan.
+     */
+    public function receipt(Order $order, PaymentReceipt $paymentReceipt): Response
+    {
+        return $paymentReceipt->download($order);
     }
 
     public function markReady(Order $order, MarkOrderReadyForPickup $markOrderReadyForPickup): RedirectResponse

@@ -37,5 +37,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Setiap hitung ongkir memanggil API Lalamove; batasi supaya tidak disalahgunakan.
         RateLimiter::for('delivery-quote', fn (Request $request): Limit => Limit::perMinute(20)->by($request->ip()));
+
+        // Halaman pesanan mengecek status bayar tiap 5 detik; beri ruang untuk beberapa tab.
+        RateLimiter::for('order-status', fn (Request $request): Limit => Limit::perMinute(60)->by($request->ip()));
     }
 }

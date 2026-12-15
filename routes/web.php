@@ -31,6 +31,8 @@ Route::post('/checkout/ongkir', [CheckoutController::class, 'quote'])->middlewar
 Route::get('/cek-pesanan', [TrackOrderController::class, 'create'])->name('orders.track');
 Route::post('/cek-pesanan', [TrackOrderController::class, 'store'])->middleware('throttle:order-lookup')->name('orders.track.store');
 Route::get('/pesanan/{code}', [OrderController::class, 'show'])->name('orders.show');
+Route::get('/pesanan/{code}/bukti-bayar', [OrderController::class, 'receipt'])->name('orders.receipt');
+Route::get('/pesanan/{code}/status', [OrderController::class, 'status'])->middleware('throttle:order-status')->name('orders.status');
 Route::post('/pesanan/{code}/bayar', [OrderController::class, 'pay'])->middleware('throttle:checkout')->name('orders.pay');
 
 // Webhook Midtrans; dikecualikan dari CSRF di bootstrap/app.php, keamanan lewat signature_key.
@@ -65,6 +67,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/pesanan', [Admin\OrderController::class, 'index'])->name('orders.index');
         Route::get('/pesanan/{order:code}', [Admin\OrderController::class, 'show'])->name('orders.show');
+        Route::get('/pesanan/{order:code}/bukti-bayar', [Admin\OrderController::class, 'receipt'])->name('orders.receipt');
         Route::patch('/pesanan/{order:code}/siap-diambil', [Admin\OrderController::class, 'markReady'])->name('orders.ready');
         Route::patch('/pesanan/{order:code}/sudah-diambil', [Admin\OrderController::class, 'markPickedUp'])->name('orders.picked-up');
         Route::post('/pesanan/{order:code}/kurir/cek-ongkir', [Admin\OrderController::class, 'quoteCourier'])->name('orders.courier.quote');

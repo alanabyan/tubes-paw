@@ -8,7 +8,10 @@ use App\Enums\VirtualAccountBank;
 use App\Http\Requests\PayOrderRequest;
 use App\Models\Order;
 use App\Services\OrderAccess;
+use App\Services\PaymentReceipt;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
@@ -30,6 +33,7 @@ class OrderController extends Controller
         $order->refresh()->load([
             'items.product',
             'activePayment',
+            'paidPayment',
             'delivery.trackingLogs' => fn ($query) => $query->latest('logged_at')->latest('id'),
         ]);
 
@@ -38,6 +42,35 @@ class OrderController extends Controller
             'payment' => $order->activePayment,
             'banks' => VirtualAccountBank::cases(),
         ]);
+    }
+
+    /**
+     * Status pesanan untuk pengecekan otomatis dari halaman pesanan (JavaScript).
+     *
+     * Status dibaca dari database (diisi webhook Midtrans). Bila webhook belum
+     * masuk, SyncPaymentStatus bertanya ke Midtrans, dibatasi sekali per 15 detik.
+     */
+    public function status(OrderAccess $access, SyncPaymentStatus $syncPaymentStatus, string $code): JsonResponse
+    {
+        abort_unless($access->allows($code), 403);
+
+        $order = Order::query()->where('code', $code)->firstOrFail();
+
+        $syncPaymentStatus->handle($order);
+
+        return response()->json(['status' => $order->refresh()->status->value]);
+    }
+
+    /**
+     * Unduh bukti bayar (PDF) untuk pesanan yang sudah lunas.
+     */
+    public function receipt(OrderAccess $access, PaymentReceipt $paymentReceipt, string $code): Response|RedirectResponse
+    {
+        if (! $access->allows($code)) {
+            return redirect()->route('orders.track', ['kode' => $code]);
+        }
+
+        return $paymentReceipt->download(Order::query()->where('code', $code)->firstOrFail());
     }
 
     public function pay(PayOrderRequest $request, OrderAccess $access, CreateVirtualAccount $createVirtualAccount, string $code): RedirectResponse
