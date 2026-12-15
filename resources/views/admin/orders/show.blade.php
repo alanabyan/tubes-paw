@@ -13,9 +13,11 @@
         <x-order-status :order="$order" class="text-sm" />
     </div>
 
-    @error('order')
-        <p class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-100" role="alert">{{ $message }}</p>
-    @enderror
+    @foreach (['order', 'courier'] as $errorKey)
+        @error($errorKey)
+            <p class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-100" role="alert">{{ $message }}</p>
+        @enderror
+    @endforeach
 
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div class="flex flex-col gap-6">
@@ -50,10 +52,70 @@
                 <p class="rounded-2xl bg-emerald-50 p-5 text-sm text-emerald-800 ring-1 ring-emerald-100">
                     Diserahkan {{ $order->picked_up_at?->translatedFormat('j F Y, H:i') }} WIB oleh {{ $order->handledBy?->name ?? 'admin' }}.
                 </p>
-            @elseif (! $isPickup && $status === App\Enums\OrderStatus::Paid)
+            @elseif (App\Actions\QuoteCourier::isBookable($order))
+                @php($isRebooking = $order->delivery->status !== App\Enums\DeliveryStatus::NotBooked)
+                <section class="flex flex-col gap-4 rounded-2xl bg-sky-50 p-5 ring-1 ring-sky-100" data-order-action="courier">
+                    <div class="flex flex-col gap-1">
+                        <h3 class="font-semibold text-sky-950">{{ $isRebooking ? 'Pesan ulang kurir Lalamove' : 'Pesan kurir Lalamove' }}</h3>
+                        @if ($isRebooking)
+                            <p class="text-sm font-medium text-red-700">Order Lalamove sebelumnya {{ Str::lower($order->delivery->status->label()) }}. Barang belum terkirim.</p>
+                        @endif
+                        <p class="text-sm text-sky-900">Cek ongkir aktual dulu. Lalamove bisa memberi harga berbeda dari ongkir yang dibayar pelanggan saat checkout.</p>
+                    </div>
+
+                    @if ($courierQuote)
+                        @php($difference = $courierQuote['fee'] - $order->delivery_fee)
+                        <dl class="grid gap-3 rounded-xl bg-white p-4 text-sm ring-1 ring-sky-100 sm:grid-cols-3" data-courier-quote>
+                            <div>
+                                <dt class="text-xs text-stone-500">Dibayar pelanggan</dt>
+                                <dd class="font-semibold tabular-nums"><x-rupiah :value="$order->delivery_fee" /></dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-stone-500">Biaya aktual sekarang</dt>
+                                <dd class="font-semibold tabular-nums"><x-rupiah :value="$courierQuote['fee']" /></dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-stone-500">Selisih</dt>
+                                <dd @class([
+                                    'font-semibold tabular-nums',
+                                    'text-red-700' => $difference > 0,
+                                    'text-emerald-700' => $difference < 0,
+                                ])>
+                                    @if ($difference === 0)
+                                        Sama
+                                    @else
+                                        {{ $difference > 0 ? 'Lebih mahal' : 'Lebih murah' }} <x-rupiah :value="abs($difference)" />
+                                    @endif
+                                </dd>
+                            </div>
+                        </dl>
+                        <p class="text-xs text-sky-900">
+                            Harga berlaku sampai {{ Illuminate\Support\Carbon::parse($courierQuote['expires_at'])->timezone(config('app.timezone'))->translatedFormat('H:i') }} WIB.
+                            Bila lewat, sistem otomatis meminta harga baru saat Anda menekan pesan.
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            <form method="POST" action="{{ route('admin.orders.courier.book', $order) }}">
+                                @csrf
+                                <button type="submit" class="rounded-lg bg-kopi-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-kopi-900">Pesan kurir sekarang</button>
+                            </form>
+                            <form method="POST" action="{{ route('admin.orders.courier.quote', $order) }}">
+                                @csrf
+                                <button type="submit" class="rounded-lg px-4 py-2 text-sm font-medium text-kopi-800 ring-1 ring-kopi-200 transition hover:bg-white">Cek ulang ongkir</button>
+                            </form>
+                        </div>
+                    @else
+                        <form method="POST" action="{{ route('admin.orders.courier.quote', $order) }}">
+                            @csrf
+                            <button type="submit" class="rounded-lg bg-kopi-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-kopi-900">Cek ongkir aktual</button>
+                        </form>
+                    @endif
+                </section>
+            @elseif ($status === App\Enums\OrderStatus::Shipping)
                 <p class="rounded-2xl bg-sky-50 p-5 text-sm text-sky-900 ring-1 ring-sky-100">
-                    Pesanan sudah lunas dan menunggu kurir. Pemesanan kurir Lalamove dari halaman ini belum tersedia.
+                    Kurir sudah dipesan{{ $order->delivery?->bookedBy ? ' oleh '.$order->delivery->bookedBy->name : '' }}. Status diperbarui otomatis lewat webhook Lalamove.
                 </p>
+            @elseif ($status === App\Enums\OrderStatus::Delivered)
+                <p class="rounded-2xl bg-emerald-50 p-5 text-sm text-emerald-800 ring-1 ring-emerald-100">Lalamove melaporkan pesanan sudah sampai.</p>
             @elseif ($status === App\Enums\OrderStatus::NeedsRefund)
                 <p class="rounded-2xl bg-red-50 p-5 text-sm text-red-800 ring-1 ring-red-100">
                     Pembayaran diterima tetapi stok tidak cukup. Hubungi pelanggan di {{ $order->phone }} untuk pengembalian dana lewat dashboard Midtrans.
@@ -92,10 +154,26 @@
                         <dd>{{ App\Services\DeliveryVehicle::label($order->delivery->service_type) }}</dd>
                         <dt class="text-stone-500">Ongkir dibayar</dt>
                         <dd class="tabular-nums"><x-rupiah :value="$order->delivery_fee" /></dd>
+                        @if ($order->delivery->fee !== null)
+                            <dt class="text-stone-500">Biaya Lalamove</dt>
+                            <dd class="tabular-nums"><x-rupiah :value="$order->delivery->fee" /></dd>
+                        @endif
                         <dt class="text-stone-500">Status kurir</dt>
                         <dd>{{ $order->delivery->status->label() }}</dd>
+                        @if ($order->delivery->lalamove_order_id)
+                            <dt class="text-stone-500">ID order Lalamove</dt>
+                            <dd class="font-mono">{{ $order->delivery->lalamove_order_id }}</dd>
+                        @endif
+                        @if ($order->delivery->share_link)
+                            <dt class="text-stone-500">Lacak</dt>
+                            <dd><a href="{{ $order->delivery->share_link }}" target="_blank" rel="noopener" class="font-medium text-kopi-800 hover:underline">Buka link pelacakan Lalamove</a></dd>
+                        @endif
                     </dl>
                 </section>
+
+                @if ($order->delivery->lalamove_order_id)
+                    <x-delivery-tracking :delivery="$order->delivery" for-admin />
+                @endif
             @endif
 
             <section class="flex flex-col gap-2 rounded-2xl bg-white p-5 text-sm ring-1 ring-kopi-100">

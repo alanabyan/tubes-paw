@@ -84,6 +84,10 @@
                     Pembayaran diterima. Kami sedang menyiapkan pesanan Anda
                     {{ $order->delivery_type === App\Enums\DeliveryType::Pickup ? 'dan akan memberi kabar saat siap diambil.' : 'untuk dikirim.' }}
                 </p>
+            @elseif ($status === App\Enums\OrderStatus::Shipping)
+                <p class="rounded-2xl bg-sky-50 p-5 text-sm font-medium text-sky-900 ring-1 ring-sky-100">Pesanan sedang dikirim lewat Lalamove.</p>
+            @elseif ($status === App\Enums\OrderStatus::Delivered)
+                <p class="rounded-2xl bg-emerald-50 p-5 text-sm text-emerald-800 ring-1 ring-emerald-100">Pesanan sudah sampai. Terima kasih!</p>
             @elseif ($status === App\Enums\OrderStatus::ReadyForPickup)
                 <div class="flex flex-col gap-1 rounded-2xl bg-emerald-50 p-5 text-sm text-emerald-800 ring-1 ring-emerald-100">
                     <p class="font-medium">Pesanan siap diambil.</p>
@@ -125,8 +129,14 @@
                         <dt class="text-stone-500">Status kurir</dt>
                         <dd>{{ $order->delivery->status->label() }}</dd>
                     </dl>
-                    <p class="text-xs text-stone-500">Kurir Lalamove dipesan oleh admin setelah pembayaran diterima.</p>
+                    @if ($order->delivery->status === App\Enums\DeliveryStatus::NotBooked)
+                        <p class="text-xs text-stone-500">Kurir Lalamove dipesan oleh admin setelah pembayaran diterima.</p>
+                    @endif
                 </section>
+
+                @if ($order->delivery->lalamove_order_id)
+                    <x-delivery-tracking :delivery="$order->delivery" />
+                @endif
             @endif
         </div>
 

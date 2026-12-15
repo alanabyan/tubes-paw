@@ -27,7 +27,11 @@ class OrderController extends Controller
         // Cadangan bila webhook Midtrans belum masuk (atau di localhost yang tidak terjangkau webhook).
         $syncPaymentStatus->handle($order);
 
-        $order->refresh()->load(['items.product', 'activePayment', 'delivery']);
+        $order->refresh()->load([
+            'items.product',
+            'activePayment',
+            'delivery.trackingLogs' => fn ($query) => $query->latest('logged_at')->latest('id'),
+        ]);
 
         return view('orders.show', [
             'order' => $order,

@@ -61,6 +61,108 @@ class Lalamove
     }
 
     /**
+     * Pesan kurir memakai quotation yang masih berlaku (POST /v3/orders).
+     *
+     * @param  array{quotation_id: string, stop_ids: list<string>}  $quote
+     * @param  array{name: string, phone: string, remarks?: string}  $recipient
+     * @return array{order_id: string, status: string, share_link: ?string, fee: ?int}
+     *
+     * @throws LalamoveException
+     */
+    public function placeOrder(array $quote, array $recipient, string $reference): array
+    {
+        [$senderStopId, $recipientStopId] = $quote['stop_ids'] + [null, null];
+
+        if (! is_string($senderStopId) || ! is_string($recipientStopId)) {
+            throw new LalamoveException('Quotation Lalamove tidak punya stopId pengirim/penerima.');
+        }
+
+        $response = $this->request('POST', '/v3/orders', [
+            'data' => [
+                'quotationId' => $quote['quotation_id'],
+                'sender' => [
+                    'stopId' => $senderStopId,
+                    'name' => (string) config('services.warehouse.contact_name'),
+                    'phone' => self::toE164((string) config('services.warehouse.contact_phone')),
+                ],
+                'recipients' => [[
+                    'stopId' => $recipientStopId,
+                    'name' => $recipient['name'],
+                    'phone' => self::toE164($recipient['phone']),
+                    'remarks' => $recipient['remarks'] ?? '',
+                ]],
+                'isPODEnabled' => false,
+                'metadata' => ['orderCode' => $reference],
+            ],
+        ]);
+
+        $orderId = $response->json('data.orderId');
+
+        if (! is_string($orderId) || $orderId === '') {
+            throw new LalamoveException('Balasan order Lalamove tidak berisi orderId.');
+        }
+
+        $total = $response->json('data.priceBreakdown.total');
+
+        return [
+            'order_id' => $orderId,
+            'status' => (string) $response->json('data.status', 'ASSIGNING_DRIVER'),
+            'share_link' => $response->json('data.shareLink') ?: null,
+            'fee' => is_numeric($total) ? (int) round((float) $total) : null,
+        ];
+    }
+
+    /**
+     * Daftarkan URL webhook (PATCH /v3/webhook). Lalamove langsung mengetes URL
+     * itu dan menolak bila tidak dibalas 200, jadi route-nya harus sudah online.
+     *
+     * @throws LalamoveException
+     */
+    public function setWebhookUrl(string $url): string
+    {
+        return (string) $this->request('PATCH', '/v3/webhook', ['data' => ['url' => $url]])->json('data.url');
+    }
+
+    /**
+     * Cek tanda tangan webhook Lalamove.
+     *
+     * Sesuai "Tutorial on Lalamove Webhook" (April 2026): apiKey harus milik kita, dan
+     * signature = HMAC-SHA256(secret, "{timestamp}\r\nPOST\r\n{path}\r\n\r\n{JSON data}"),
+     * dengan JSON data = JSON.stringify(body.data) di sisi Lalamove.
+     */
+    public function hasValidWebhookSignature(string $rawBody, string $path): bool
+    {
+        $key = (string) config('services.lalamove.api_key');
+        $secret = (string) config('services.lalamove.api_secret');
+        $payload = json_decode($rawBody);
+
+        if ($key === '' || $secret === '' || ! $payload instanceof \stdClass) {
+            return false;
+        }
+
+        if (! is_string($payload->apiKey ?? null) || ! hash_equals($key, $payload->apiKey)
+            || ! is_string($payload->signature ?? null) || ! isset($payload->timestamp, $payload->data)) {
+            return false;
+        }
+
+        // Objek (bukan array asosiatif) supaya {} tetap {} dan urutan key tetap, mengikuti JSON.stringify.
+        $data = json_encode($payload->data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS);
+        $expected = hash_hmac('sha256', "{$payload->timestamp}\r\nPOST\r\n{$path}\r\n\r\n{$data}", $secret);
+
+        return hash_equals($expected, strtolower($payload->signature));
+    }
+
+    /**
+     * No. HP lokal (08xx) ke format internasional yang diminta Lalamove (+628xx).
+     */
+    public static function toE164(string $phone): string
+    {
+        $digits = preg_replace('/\D/', '', $phone) ?? '';
+
+        return '+'.preg_replace('/^0/', '62', $digits);
+    }
+
+    /**
      * @param  array<string, mixed>|null  $payload
      *
      * @throws LalamoveException
@@ -101,7 +203,7 @@ class Lalamove
                 $path,
                 $response->status(),
                 Str::limit($response->body(), 300),
-            ));
+            ), array_values(array_filter(array_column((array) $response->json('errors', []), 'id'), 'is_string')));
         }
 
         return $response;

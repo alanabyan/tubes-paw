@@ -16,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
 
         // Midtrans tidak mengirim token CSRF; keaslian dicek lewat signature_key.
-        $middleware->validateCsrfTokens(except: ['midtrans/notification']);
+        $middleware->validateCsrfTokens(except: ['midtrans/notification', 'lalamove/webhook']);
 
         $middleware->alias([
             'role' => EnsureUserHasRole::class,

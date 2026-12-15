@@ -99,7 +99,7 @@ class OrderManagementTest extends TestCase
             ->assertSee('Mobil MPV')
             ->assertSee('77.600')
             ->assertSee('Belum dipesan')
-            ->assertDontSee('data-order-action', false);
+            ->assertSee('data-order-action="courier"', false);
     }
 
     public function test_unknown_order_returns_404(): void

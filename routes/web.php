@@ -6,6 +6,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CronController;
+use App\Http\Controllers\LalamoveWebhookController;
 use App\Http\Controllers\MidtransNotificationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
@@ -34,6 +35,7 @@ Route::post('/pesanan/{code}/bayar', [OrderController::class, 'pay'])->middlewar
 
 // Webhook Midtrans; dikecualikan dari CSRF di bootstrap/app.php, keamanan lewat signature_key.
 Route::post('/midtrans/notification', MidtransNotificationController::class)->name('midtrans.notification');
+Route::post('/lalamove/webhook', LalamoveWebhookController::class)->name('lalamove.webhook');
 
 // Dipanggil Vercel Cron (lihat vercel.json), dilindungi CRON_SECRET.
 Route::get('/cron/expire-orders', [CronController::class, 'expireOrders'])->name('cron.expire-orders');
@@ -65,6 +67,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/pesanan/{order:code}', [Admin\OrderController::class, 'show'])->name('orders.show');
         Route::patch('/pesanan/{order:code}/siap-diambil', [Admin\OrderController::class, 'markReady'])->name('orders.ready');
         Route::patch('/pesanan/{order:code}/sudah-diambil', [Admin\OrderController::class, 'markPickedUp'])->name('orders.picked-up');
+        Route::post('/pesanan/{order:code}/kurir/cek-ongkir', [Admin\OrderController::class, 'quoteCourier'])->name('orders.courier.quote');
+        Route::post('/pesanan/{order:code}/kurir', [Admin\OrderController::class, 'bookCourier'])->name('orders.courier.book');
 
         Route::resource('supplier', Admin\SupplierController::class)
             ->except(['show'])
