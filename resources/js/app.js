@@ -50,3 +50,8 @@ document.querySelectorAll('[data-copy]').forEach((button) => {
 if (document.querySelector('[data-delivery-panel]')) {
     import('./checkout-map.js');
 }
+
+// Grafik penjualan (Chart.js) hanya dimuat di dashboard owner.
+if (document.querySelector('[data-sales-chart]')) {
+    import('./sales-chart.js');
+}

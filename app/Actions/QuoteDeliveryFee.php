@@ -43,8 +43,6 @@ class QuoteDeliveryFee
         } catch (LalamoveException $exception) {
             Log::warning('Quotation Lalamove gagal saat checkout', [
                 'service_type' => $serviceType,
-                'lat' => $lat,
-                'lng' => $lng,
                 'error' => $exception->getMessage(),
             ]);
 

@@ -217,13 +217,16 @@ class Lalamove
         }
 
         if ($response->failed()) {
+            // Hanya kode error yang dicatat; body mentah bisa memuat nama, no. HP, atau alamat pelanggan.
+            $errorIds = array_values(array_filter(array_column((array) $response->json('errors', []), 'id'), 'is_string'));
+
             throw new LalamoveException(sprintf(
                 'Lalamove menolak %s %s (HTTP %d): %s',
                 $method,
                 $path,
                 $response->status(),
-                Str::limit($response->body(), 300),
-            ), array_values(array_filter(array_column((array) $response->json('errors', []), 'id'), 'is_string')));
+                $errorIds === [] ? 'tanpa kode error' : implode(', ', $errorIds),
+            ), $errorIds);
         }
 
         return $response;

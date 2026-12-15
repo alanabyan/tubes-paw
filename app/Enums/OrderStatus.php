@@ -18,6 +18,16 @@ enum OrderStatus: string
     case PickedUp = 'picked_up';
 
     /**
+     * Status yang dihitung sebagai penjualan: sudah lunas dan tidak perlu dikembalikan dananya.
+     *
+     * @return list<self>
+     */
+    public static function sold(): array
+    {
+        return [self::Paid, self::Shipping, self::Delivered, self::ReadyForPickup, self::PickedUp];
+    }
+
+    /**
      * Label berbahasa Indonesia untuk ditampilkan di antarmuka.
      */
     public function label(): string

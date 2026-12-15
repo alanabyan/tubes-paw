@@ -54,7 +54,8 @@ class Midtrans
                 'Cek status Midtrans gagal (HTTP %d, status_code %s): %s',
                 $response->status(),
                 $response->json('status_code', '-'),
-                $response->json('status_message', $response->body()),
+                // Body mentah tidak ikut ke pesan/log karena bisa memuat data pelanggan.
+                $response->json('status_message', '-'),
             ));
         }
 
@@ -119,7 +120,8 @@ class Midtrans
                 'Charge Midtrans gagal (HTTP %d, status_code %s): %s',
                 $response->status(),
                 $response->json('status_code', '-'),
-                $response->json('status_message', $response->body()),
+                // Body mentah tidak ikut ke pesan/log karena bisa memuat data pelanggan.
+                $response->json('status_message', '-'),
             ));
         }
 

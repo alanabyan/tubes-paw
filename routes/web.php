@@ -70,6 +70,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/pesanan/{order:code}/kurir/cek-ongkir', [Admin\OrderController::class, 'quoteCourier'])->name('orders.courier.quote');
         Route::post('/pesanan/{order:code}/kurir', [Admin\OrderController::class, 'bookCourier'])->name('orders.courier.book');
 
+        Route::get('/harga', [Admin\PriceController::class, 'index'])->name('prices.index');
+        Route::patch('/harga/{product}', [Admin\PriceController::class, 'update'])->whereNumber('product')->name('prices.update');
+
         Route::resource('supplier', Admin\SupplierController::class)
             ->except(['show'])
             ->names('suppliers');
