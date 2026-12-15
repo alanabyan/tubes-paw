@@ -45,3 +45,8 @@ document.querySelectorAll('[data-copy]').forEach((button) => {
         }
     });
 });
+
+// Peta checkout (Leaflet) hanya dimuat di halaman yang membutuhkannya.
+if (document.querySelector('[data-delivery-panel]')) {
+    import('./checkout-map.js');
+}

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Models\Delivery;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
@@ -145,6 +146,34 @@ class OrderPageTest extends TestCase
         $this->withSession(['orders.accessible' => [$order->code]])
             ->get(route('orders.show', $order->code))
             ->assertSee('Pembayaran diterima.');
+    }
+
+    public function test_delivery_order_shows_delivery_details(): void
+    {
+        $order = Order::factory()->paid()->delivery(77600)->create();
+        Delivery::factory()->for($order)->create([
+            'dropoff_address' => 'Jl. Merdeka Utara No. 1, Jakarta',
+            'service_type' => 'VAN',
+        ]);
+
+        $this->withSession(['orders.accessible' => [$order->code]])
+            ->get(route('orders.show', $order->code))
+            ->assertOk()
+            ->assertSee('Pengiriman')
+            ->assertSee('Jl. Merdeka Utara No. 1, Jakarta')
+            ->assertSee('Van (maks. 600 kg)')
+            ->assertSee('Belum dipesan')
+            ->assertSee('77.600');
+    }
+
+    public function test_pickup_order_has_no_delivery_details(): void
+    {
+        $order = Order::factory()->paid()->create();
+
+        $this->withSession(['orders.accessible' => [$order->code]])
+            ->get(route('orders.show', $order->code))
+            ->assertOk()
+            ->assertDontSee('data-delivery-info', false);
     }
 
     /**

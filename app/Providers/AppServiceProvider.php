@@ -34,5 +34,8 @@ class AppServiceProvider extends ServiceProvider
 
         // PRD bagian keamanan: batasi percobaan menebak kode pesanan + no. HP/email.
         RateLimiter::for('order-lookup', fn (Request $request): Limit => Limit::perMinute(10)->by($request->ip()));
+
+        // Setiap hitung ongkir memanggil API Lalamove; batasi supaya tidak disalahgunakan.
+        RateLimiter::for('delivery-quote', fn (Request $request): Limit => Limit::perMinute(20)->by($request->ip()));
     }
 }

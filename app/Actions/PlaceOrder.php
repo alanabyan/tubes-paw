@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Enums\DeliveryStatus;
 use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
 use App\Models\Order;
@@ -17,6 +18,7 @@ use Illuminate\Validation\ValidationException;
  * untuk produk yang sama harus menunggu sampai transaksi ini selesai, sehingga
  * dua checkout bersamaan tidak bisa sama-sama lolos. Harga disalin ke
  * order_items supaya perubahan harga berikutnya tidak memengaruhi pesanan ini.
+ * Untuk pesanan antar, ongkir ikut ditagih dan baris deliveries dibuat.
  */
 class PlaceOrder
 {
@@ -24,16 +26,21 @@ class PlaceOrder
      * @param  array{customer_name: string, phone: string, email: string}  $customer
      * @param  array<int, int>  $items  product_id => qty_kg
      * @param  int|null  $expectedTotal  Total yang dilihat pelanggan di halaman checkout; bila berbeda, pesanan ditolak.
+     * @param  array{address: string, lat: float, lng: float, service_type: string, fee: int}|null  $delivery  Wajib untuk pesanan antar.
      *
      * @throws ValidationException
      */
-    public function handle(array $customer, DeliveryType $deliveryType, array $items, ?int $expectedTotal = null): Order
+    public function handle(array $customer, DeliveryType $deliveryType, array $items, ?int $expectedTotal = null, ?array $delivery = null): Order
     {
         if ($items === []) {
             throw ValidationException::withMessages(['cart' => 'Keranjang masih kosong.']);
         }
 
-        return DB::transaction(function () use ($customer, $deliveryType, $items, $expectedTotal): Order {
+        if ($deliveryType === DeliveryType::Delivery && $delivery === null) {
+            throw ValidationException::withMessages(['delivery' => 'Titik antar dan ongkir belum ditentukan.']);
+        }
+
+        return DB::transaction(function () use ($customer, $deliveryType, $items, $expectedTotal, $delivery): Order {
             $productIds = array_keys($items);
 
             // Kunci dulu baris produk (urut id supaya tidak deadlock), baru hitung reservasi.
@@ -66,7 +73,8 @@ class PlaceOrder
             ]);
 
             $subtotal = (int) $lines->sum('subtotal');
-            $deliveryFee = 0;
+            // PRD Aturan 13: total = subtotal + ongkir; ambil di tempat ongkirnya 0.
+            $deliveryFee = $deliveryType === DeliveryType::Delivery ? $delivery['fee'] : 0;
             $total = $subtotal + $deliveryFee;
 
             if ($expectedTotal !== null && $expectedTotal !== $total) {
@@ -89,6 +97,17 @@ class PlaceOrder
             ]);
 
             $order->items()->createMany($lines->all());
+
+            if ($deliveryType === DeliveryType::Delivery) {
+                // Baris pengiriman dibuat sekarang, kurir baru dipesan admin setelah lunas (Alur 2).
+                $order->delivery()->create([
+                    'dropoff_address' => $delivery['address'],
+                    'dropoff_lat' => $delivery['lat'],
+                    'dropoff_lng' => $delivery['lng'],
+                    'service_type' => $delivery['service_type'],
+                    'status' => DeliveryStatus::NotBooked,
+                ]);
+            }
 
             return $order;
         });

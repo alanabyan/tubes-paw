@@ -4,17 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateVirtualAccount;
 use App\Actions\PlaceOrder;
+use App\Actions\QuoteDeliveryFee;
 use App\Enums\DeliveryType;
 use App\Enums\VirtualAccountBank;
 use App\Http\Requests\CheckoutRequest;
+use App\Http\Requests\DeliveryQuoteRequest;
 use App\Services\Cart;
+use App\Services\DeliveryVehicle;
 use App\Services\OrderAccess;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Checkout tamu tanpa akun (PRD C3, Alur 1).
+ * Checkout tamu tanpa akun (PRD C3, C4, Alur 1).
  */
 class CheckoutController extends Controller
 {
@@ -32,10 +36,48 @@ class CheckoutController extends Controller
             return redirect()->route('cart.index');
         }
 
+        $totalKg = Cart::totalKg($lines);
+        $serviceType = DeliveryVehicle::for($totalKg);
+
         return view('checkout.create', [
             'lines' => $lines,
             'total' => Cart::total($lines),
+            'totalKg' => $totalKg,
+            'vehicleLabel' => $serviceType ? DeliveryVehicle::label($serviceType) : null,
+            'maxDeliveryKg' => DeliveryVehicle::maxKg(),
             'banks' => VirtualAccountBank::cases(),
+        ]);
+    }
+
+    /**
+     * Hitung ongkir untuk titik di peta (dipanggil JavaScript halaman checkout).
+     */
+    public function quote(DeliveryQuoteRequest $request, Cart $cart, QuoteDeliveryFee $quoteDeliveryFee): JsonResponse
+    {
+        $lines = $cart->lines();
+
+        if ($lines->isEmpty()) {
+            return response()->json(['message' => 'Keranjang masih kosong.'], 422);
+        }
+
+        try {
+            $quote = $quoteDeliveryFee->handle(
+                Cart::totalKg($lines),
+                (float) $request->input('dropoff_lat'),
+                (float) $request->input('dropoff_lng'),
+                $request->address(),
+            );
+        } catch (ValidationException $exception) {
+            return response()->json(['message' => $exception->validator->errors()->first()], 422);
+        }
+
+        $subtotal = Cart::total($lines);
+
+        return response()->json([
+            'fee' => $quote['fee'],
+            'subtotal' => $subtotal,
+            'total' => $subtotal + $quote['fee'],
+            'vehicle' => DeliveryVehicle::label($quote['service_type']),
         ]);
     }
 
@@ -48,13 +90,34 @@ class CheckoutController extends Controller
         Cart $cart,
         OrderAccess $access,
         PlaceOrder $placeOrder,
+        QuoteDeliveryFee $quoteDeliveryFee,
         CreateVirtualAccount $createVirtualAccount,
     ): RedirectResponse {
+        $delivery = null;
+
+        if ($request->wantsDelivery()) {
+            // Ongkir dihitung ulang di server; angka dari browser tidak dipercaya.
+            $lat = (float) $request->input('dropoff_lat');
+            $lng = (float) $request->input('dropoff_lng');
+            $address = $request->string('dropoff_address')->value();
+
+            $quote = $quoteDeliveryFee->handle(Cart::totalKg($cart->lines()), $lat, $lng, $address);
+
+            $delivery = [
+                'address' => $address,
+                'lat' => $lat,
+                'lng' => $lng,
+                'service_type' => $quote['service_type'],
+                'fee' => $quote['fee'],
+            ];
+        }
+
         $order = $placeOrder->handle(
             $request->customer(),
             DeliveryType::from($request->string('delivery_type')->value()),
             $cart->raw(),
             $request->integer('expected_total'),
+            $delivery,
         );
 
         $cart->clear();

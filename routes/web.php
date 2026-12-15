@@ -25,6 +25,7 @@ Route::controller(CartController::class)->prefix('keranjang')->name('cart.')->gr
 
 Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout')->name('checkout.store');
+Route::post('/checkout/ongkir', [CheckoutController::class, 'quote'])->middleware('throttle:delivery-quote')->name('checkout.quote');
 
 Route::get('/cek-pesanan', [TrackOrderController::class, 'create'])->name('orders.track');
 Route::post('/cek-pesanan', [TrackOrderController::class, 'store'])->middleware('throttle:order-lookup')->name('orders.track.store');
@@ -57,13 +58,25 @@ Route::middleware('auth')->group(function () {
             ->parameters(['produk' => 'product'])
             ->names('products');
         Route::patch('/produk/{product}/status', [Admin\ProductController::class, 'toggleActive'])->name('products.toggle-active');
+        Route::get('/produk/{product}/stok', [Admin\StockController::class, 'show'])->whereNumber('product')->name('products.stock');
+        Route::post('/produk/{product}/stok', [Admin\StockController::class, 'adjust'])->whereNumber('product')->name('products.stock.adjust');
 
         Route::resource('supplier', Admin\SupplierController::class)
             ->except(['show'])
             ->names('suppliers');
+
+        Route::resource('restok', Admin\RestockController::class)
+            ->only(['index', 'create', 'store'])
+            ->parameters(['restok' => 'restock'])
+            ->names('restocks');
+        Route::patch('/restok/{restock}/terima', [Admin\RestockController::class, 'receive'])->name('restocks.receive');
     });
 
     Route::middleware('role:owner')->prefix('owner')->name('owner.')->group(function () {
         Route::get('/dashboard', Owner\DashboardController::class)->name('dashboard');
+
+        Route::get('/restok', [Owner\RestockController::class, 'index'])->name('restocks.index');
+        Route::patch('/restok/{restock}/setujui', [Owner\RestockController::class, 'approve'])->name('restocks.approve');
+        Route::patch('/restok/{restock}/tolak', [Owner\RestockController::class, 'reject'])->name('restocks.reject');
     });
 });

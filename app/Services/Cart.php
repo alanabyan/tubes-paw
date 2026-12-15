@@ -116,4 +116,14 @@ class Cart
     {
         return (int) $lines->sum('subtotal');
     }
+
+    /**
+     * Total berat (kg), untuk memilih kendaraan Lalamove.
+     *
+     * @param  Collection<int, array{qty_kg: int}>  $lines
+     */
+    public static function totalKg(Collection $lines): int
+    {
+        return (int) $lines->sum('qty_kg');
+    }
 }

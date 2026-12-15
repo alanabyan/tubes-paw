@@ -43,6 +43,9 @@
                                 </td>
                                 <td class="px-5 py-3">
                                     <div class="flex justify-end gap-2">
+                                        <a href="{{ route('admin.products.stock', $product) }}" class="rounded-lg px-3 py-1.5 text-xs font-medium text-kopi-800 ring-1 ring-kopi-200 transition hover:bg-kopi-100">
+                                            Stok
+                                        </a>
                                         <a href="{{ route('admin.products.edit', $product) }}" class="rounded-lg px-3 py-1.5 text-xs font-medium text-kopi-800 ring-1 ring-kopi-200 transition hover:bg-kopi-100">
                                             Ubah
                                         </a>

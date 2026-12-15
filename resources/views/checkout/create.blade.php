@@ -19,7 +19,7 @@
 
     <form method="POST" action="{{ route('checkout.store') }}" class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         @csrf
-        <input type="hidden" name="expected_total" value="{{ $total }}">
+        <input type="hidden" name="expected_total" value="{{ $total }}" data-expected-total data-subtotal="{{ $total }}">
 
         <div class="flex flex-col gap-6">
             <section class="flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-kopi-100">
@@ -32,12 +32,19 @@
                     hint="Info pembayaran dan status pesanan dikirim ke sini." />
             </section>
 
-            <fieldset class="flex flex-col gap-3 rounded-2xl bg-white p-5 ring-1 ring-kopi-100">
+            @php
+                $pickup = App\Enums\DeliveryType::Pickup->value;
+                $deliveryValue = App\Enums\DeliveryType::Delivery->value;
+                $canDeliver = $vehicleLabel !== null;
+                $selectedType = old('delivery_type', $pickup) === $deliveryValue && $canDeliver ? $deliveryValue : $pickup;
+            @endphp
+
+            <fieldset class="flex flex-col gap-3 rounded-2xl bg-white p-5 ring-1 ring-kopi-100" data-delivery-type>
                 <legend class="sr-only">Cara pengambilan</legend>
                 <h2 class="text-lg font-semibold text-kopi-950" aria-hidden="true">Cara pengambilan</h2>
 
                 <label class="flex cursor-pointer gap-3 rounded-xl p-4 ring-1 ring-kopi-300 has-checked:bg-kopi-50 has-checked:ring-2 has-checked:ring-kopi-600">
-                    <input type="radio" name="delivery_type" value="{{ App\Enums\DeliveryType::Pickup->value }}" checked class="mt-1 accent-kopi-800">
+                    <input type="radio" name="delivery_type" value="{{ $pickup }}" @checked($selectedType === $pickup) class="mt-1 accent-kopi-800">
                     <span class="flex flex-col gap-1">
                         <span class="font-medium text-kopi-950">{{ App\Enums\DeliveryType::Pickup->label() }}</span>
                         <span class="text-sm text-stone-500">Tanpa ongkir. Ambil di gudang setelah admin menandai pesanan siap diambil.</span>
@@ -47,18 +54,66 @@
                     </span>
                 </label>
 
-                <label class="flex cursor-not-allowed gap-3 rounded-xl p-4 text-stone-400 ring-1 ring-stone-200" aria-disabled="true">
-                    <input type="radio" name="delivery_type" value="{{ App\Enums\DeliveryType::Delivery->value }}" disabled class="mt-1">
-                    <span class="flex flex-col gap-1">
-                        <span class="font-medium">{{ App\Enums\DeliveryType::Delivery->label() }} (segera)</span>
-                        <span class="text-sm">Pengiriman dengan ongkir Lalamove akan tersedia sebentar lagi.</span>
-                    </span>
-                </label>
+                @if ($canDeliver)
+                    <label class="flex cursor-pointer gap-3 rounded-xl p-4 ring-1 ring-kopi-300 has-checked:bg-kopi-50 has-checked:ring-2 has-checked:ring-kopi-600">
+                        <input type="radio" name="delivery_type" value="{{ $deliveryValue }}" @checked($selectedType === $deliveryValue) class="mt-1 accent-kopi-800">
+                        <span class="flex flex-col gap-1">
+                            <span class="font-medium text-kopi-950">{{ App\Enums\DeliveryType::Delivery->label() }}</span>
+                            <span class="text-sm text-stone-500">Ongkir dihitung dari titik di peta. Total <x-kg :value="$totalKg" />, kendaraan: {{ $vehicleLabel }}.</span>
+                        </span>
+                    </label>
+                @else
+                    <label class="flex cursor-not-allowed gap-3 rounded-xl p-4 text-stone-400 ring-1 ring-stone-200" aria-disabled="true">
+                        <input type="radio" name="delivery_type" value="{{ $deliveryValue }}" disabled class="mt-1">
+                        <span class="flex flex-col gap-1">
+                            <span class="font-medium">{{ App\Enums\DeliveryType::Delivery->label() }} (tidak tersedia)</span>
+                            <span class="text-sm">Total <x-kg :value="$totalKg" /> melebihi muatan kendaraan Lalamove terbesar (<x-kg :value="$maxDeliveryKg" />).</span>
+                        </span>
+                    </label>
+                @endif
 
                 @error('delivery_type')
                     <p class="text-sm text-red-600">{{ $message }}</p>
                 @enderror
             </fieldset>
+
+            @if ($canDeliver)
+                <section
+                    @class(['flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-kopi-100', 'hidden' => $selectedType !== $deliveryValue])
+                    data-delivery-panel
+                    data-quote-url="{{ route('checkout.quote') }}"
+                    data-warehouse-lat="{{ config('services.warehouse.lat') }}"
+                    data-warehouse-lng="{{ config('services.warehouse.lng') }}"
+                    aria-labelledby="delivery-heading"
+                >
+                    <div class="flex flex-col gap-1">
+                        <h2 id="delivery-heading" class="text-lg font-semibold text-kopi-950">Alamat antar</h2>
+                        <p class="text-sm text-stone-500">Klik peta atau geser penanda ke lokasi tujuan. Ongkir dihitung otomatis.</p>
+                    </div>
+
+                    <div class="relative">
+                        <div class="h-80 w-full overflow-hidden rounded-xl bg-kopi-100 ring-1 ring-kopi-200" data-delivery-map role="application" aria-label="Peta untuk memilih titik antar"></div>
+                        <button type="button" class="absolute right-3 bottom-3 z-[500] rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-kopi-900 shadow ring-1 ring-kopi-200 hover:bg-kopi-50" data-locate-me>
+                            Gunakan lokasi saya
+                        </button>
+                    </div>
+
+                    <input type="hidden" name="dropoff_lat" value="{{ old('dropoff_lat') }}" data-dropoff-lat>
+                    <input type="hidden" name="dropoff_lng" value="{{ old('dropoff_lng') }}" data-dropoff-lng>
+
+                    <x-form.textarea name="dropoff_address" label="Alamat lengkap" maxlength="500" rows="3"
+                        placeholder="Nama jalan, nomor, RT/RW, kelurahan, kecamatan, kota, patokan"
+                        hint="Ditulis untuk kurir. Titik di peta tetap dipakai untuk menghitung ongkir." data-dropoff-address />
+
+                    <p class="rounded-lg px-3 py-2 text-sm" data-quote-status aria-live="polite"></p>
+
+                    @foreach (['delivery', 'dropoff_lat', 'dropoff_lng'] as $field)
+                        @error($field)
+                            <p class="text-sm text-red-600" role="alert">{{ $message }}</p>
+                        @enderror
+                    @endforeach
+                </section>
+            @endif
 
             <x-bank-picker :banks="$banks" />
         </div>
@@ -85,15 +140,15 @@
                 </div>
                 <div class="flex justify-between">
                     <dt class="text-stone-600">Ongkir</dt>
-                    <dd class="tabular-nums"><x-rupiah :value="0" /></dd>
+                    <dd class="tabular-nums" data-fee-output><x-rupiah :value="0" /></dd>
                 </div>
                 <div class="flex items-baseline justify-between border-t border-kopi-100 pt-2">
                     <dt class="font-medium text-kopi-950">Total</dt>
-                    <dd class="text-xl font-semibold text-kopi-900 tabular-nums"><x-rupiah :value="$total" /></dd>
+                    <dd class="text-xl font-semibold text-kopi-900 tabular-nums" data-total-output><x-rupiah :value="$total" /></dd>
                 </div>
             </dl>
 
-            <button type="submit" class="rounded-lg bg-kopi-800 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-kopi-900">
+            <button type="submit" class="rounded-lg bg-kopi-800 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-kopi-900 disabled:cursor-not-allowed disabled:bg-stone-300" data-checkout-submit>
                 Buat pesanan
             </button>
 

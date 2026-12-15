@@ -65,6 +65,15 @@ class User extends Authenticatable
         $query->where('role', UserRole::Admin);
     }
 
+    /**
+     * Semua pengguna berperan owner (penerima notifikasi pengajuan restok).
+     */
+    #[Scope]
+    protected function owners(Builder $query): void
+    {
+        $query->where('role', UserRole::Owner);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;

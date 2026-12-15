@@ -3,12 +3,14 @@
 namespace Tests\Feature;
 
 use App\Actions\PlaceOrder;
+use App\Enums\DeliveryStatus;
 use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
@@ -22,9 +24,24 @@ class CheckoutTest extends TestCase
     {
         parent::setUp();
 
-        config(['services.midtrans.server_key' => 'SB-Mid-server-test', 'services.midtrans.is_production' => false]);
+        config([
+            'services.midtrans.server_key' => 'SB-Mid-server-test',
+            'services.midtrans.is_production' => false,
+            'services.lalamove.api_key' => 'pk_test_key',
+            'services.lalamove.api_secret' => 'sk_test_secret',
+            'services.lalamove.base_url' => 'https://rest.sandbox.lalamove.com',
+        ]);
         Http::preventStrayRequests();
         Http::fake([
+            'rest.sandbox.lalamove.com/v3/quotations' => Http::response([
+                'data' => [
+                    'quotationId' => '3412345678901234567',
+                    'expiresAt' => '2026-12-14T03:10:00.00Z',
+                    'serviceType' => 'MPV',
+                    'stops' => [['stopId' => '1001'], ['stopId' => '1002']],
+                    'priceBreakdown' => ['total' => '77600', 'currency' => 'IDR'],
+                ],
+            ], 201),
             'api.sandbox.midtrans.com/v2/charge' => Http::response([
                 'status_code' => '201',
                 'transaction_status' => 'pending',
@@ -219,13 +236,122 @@ class CheckoutTest extends TestCase
         $this->assertDatabaseCount('orders', 0);
     }
 
-    public function test_delivery_option_is_not_available_yet(): void
+    public function test_guest_can_place_delivery_order_with_server_side_fee(): void
+    {
+        $product = Product::factory()->create(['price_per_kg' => 100000, 'stock_kg' => 500, 'min_order_kg' => 50]);
+
+        $this->withSession(['cart' => [$product->id => 150]])
+            ->post(route('checkout.store'), $this->deliveryPayload(['expected_total' => 15077600]))
+            ->assertSessionHasNoErrors();
+
+        $order = Order::sole();
+
+        $this->assertSame(DeliveryType::Delivery, $order->delivery_type);
+        $this->assertSame(15000000, $order->subtotal);
+        $this->assertSame(77600, $order->delivery_fee);
+        $this->assertSame(15077600, $order->total);
+
+        $delivery = $order->delivery;
+        $this->assertSame('Jl. Merdeka Utara No. 1, Gambir, Jakarta Pusat', $delivery->dropoff_address);
+        $this->assertSame('-6.1753924', $delivery->dropoff_lat);
+        $this->assertSame('106.8271528', $delivery->dropoff_lng);
+        $this->assertSame('MPV', $delivery->service_type);
+        $this->assertSame(DeliveryStatus::NotBooked, $delivery->status);
+        $this->assertNull($delivery->lalamove_order_id);
+
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://rest.sandbox.lalamove.com/v3/quotations'
+            && $request['data']['serviceType'] === 'MPV'
+            && $request['data']['stops'][1]['coordinates'] === ['lat' => '-6.1753924', 'lng' => '106.8271528']
+            && str_starts_with($request->header('Authorization')[0], 'hmac pk_test_key:')
+            && $request->header('Market')[0] === 'ID');
+    }
+
+    public function test_larger_order_uses_larger_vehicle(): void
+    {
+        $product = Product::factory()->create(['price_per_kg' => 100000, 'stock_kg' => 1000, 'min_order_kg' => 50]);
+
+        $this->withSession(['cart' => [$product->id => 500]])
+            ->post(route('checkout.store'), $this->deliveryPayload(['expected_total' => 50077600]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('VAN', Order::sole()->delivery->service_type);
+    }
+
+    public function test_pickup_order_has_no_delivery_row(): void
+    {
+        $product = Product::factory()->create(['price_per_kg' => 100000, 'stock_kg' => 500, 'min_order_kg' => 50]);
+
+        $this->withSession(['cart' => [$product->id => 50]])
+            ->post(route('checkout.store'), $this->validPayload(['expected_total' => 5000000, 'dropoff_lat' => '-6.17']));
+
+        $this->assertNull(Order::sole()->delivery);
+        $this->assertDatabaseCount('deliveries', 0);
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'lalamove'));
+    }
+
+    public function test_delivery_order_requires_map_point_and_address(): void
     {
         $product = Product::factory()->create(['stock_kg' => 500, 'min_order_kg' => 50]);
 
         $this->withSession(['cart' => [$product->id => 50]])
             ->post(route('checkout.store'), $this->validPayload(['delivery_type' => 'delivery']))
-            ->assertSessionHasErrors('delivery_type');
+            ->assertSessionHasErrors(['dropoff_lat', 'dropoff_lng', 'dropoff_address']);
+
+        $this->withSession(['cart' => [$product->id => 50]])
+            ->post(route('checkout.store'), $this->deliveryPayload(['dropoff_lat' => '40.71', 'dropoff_lng' => '-74.00']))
+            ->assertSessionHasErrors(['dropoff_lat', 'dropoff_lng']);
+
+        $this->assertDatabaseCount('orders', 0);
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'lalamove'));
+    }
+
+    public function test_delivery_is_rejected_when_fee_changed_since_page_was_opened(): void
+    {
+        $product = Product::factory()->create(['price_per_kg' => 100000, 'stock_kg' => 500, 'min_order_kg' => 50]);
+
+        $this->withSession(['cart' => [$product->id => 50]])
+            ->post(route('checkout.store'), $this->deliveryPayload(['expected_total' => 5050000]))
+            ->assertSessionHasErrors('cart');
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('deliveries', 0);
+    }
+
+    public function test_delivery_is_rejected_when_lalamove_fails(): void
+    {
+        config(['services.lalamove.api_key' => null]);
+
+        $product = Product::factory()->create(['price_per_kg' => 100000, 'stock_kg' => 500, 'min_order_kg' => 50]);
+
+        $this->withSession(['cart' => [$product->id => 50]])
+            ->post(route('checkout.store'), $this->deliveryPayload(['expected_total' => 5077600]))
+            ->assertSessionHasErrors('delivery');
+
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_delivery_is_rejected_when_order_exceeds_largest_vehicle(): void
+    {
+        $product = Product::factory()->create(['price_per_kg' => 100000, 'stock_kg' => 9000, 'min_order_kg' => 50]);
+
+        $this->withSession(['cart' => [$product->id => 8001]])
+            ->post(route('checkout.store'), $this->deliveryPayload())
+            ->assertSessionHasErrors('delivery');
+
+        $this->assertDatabaseCount('orders', 0);
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'lalamove'));
+    }
+
+    public function test_checkout_page_disables_delivery_when_order_exceeds_largest_vehicle(): void
+    {
+        $product = Product::factory()->create(['stock_kg' => 9000, 'min_order_kg' => 50]);
+
+        $this->withSession(['cart' => [$product->id => 8001]])
+            ->get(route('checkout.create'))
+            ->assertOk()
+            ->assertSee('value="delivery" disabled', false)
+            ->assertSee('melebihi muatan kendaraan Lalamove terbesar')
+            ->assertDontSee('data-delivery-map', false);
     }
 
     public function test_phone_with_country_code_is_normalized(): void
@@ -262,5 +388,20 @@ class CheckoutTest extends TestCase
             'expected_total' => 0,
             ...$overrides,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function deliveryPayload(array $overrides = []): array
+    {
+        return $this->validPayload([
+            'delivery_type' => 'delivery',
+            'dropoff_lat' => '-6.1753924',
+            'dropoff_lng' => '106.8271528',
+            'dropoff_address' => 'Jl. Merdeka Utara No. 1, Gambir, Jakarta Pusat',
+            ...$overrides,
+        ]);
     }
 }

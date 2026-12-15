@@ -18,7 +18,8 @@
             <section class="rounded-2xl bg-white p-5 ring-1 ring-kopi-100">
                 <h2 class="text-sm font-semibold text-kopi-900">Stok saat ini</h2>
                 <p class="mt-1 text-2xl font-semibold"><x-kg :value="$product->stock_kg" /></p>
-                <p class="mt-1 text-xs text-stone-500">Stok tidak diubah dari sini. Gunakan menu Restok.</p>
+                <p class="mt-1 text-xs text-stone-500">Stok tidak diubah dari form ini.</p>
+                <a href="{{ route('admin.products.stock', $product) }}" class="mt-3 inline-block text-sm font-medium text-kopi-800 hover:underline">Riwayat &amp; penyesuaian stok &rarr;</a>
             </section>
 
             <section class="rounded-2xl bg-white p-5 ring-1 ring-kopi-100">

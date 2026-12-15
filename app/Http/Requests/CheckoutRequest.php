@@ -7,12 +7,12 @@ use App\Enums\VirtualAccountBank;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\In;
+use Illuminate\Validation\Rules\Enum;
 
 /**
  * Data pemesan saat checkout tamu (PRD C3).
  *
- * Fase 2 baru melayani ambil di tempat; pilihan antar Lalamove dibuka di fase 4.
+ * Untuk antar Lalamove, pelanggan wajib mengisi alamat dan menandai titik di peta.
  */
 class CheckoutRequest extends FormRequest
 {
@@ -30,6 +30,7 @@ class CheckoutRequest extends FormRequest
             'customer_name' => trim((string) $this->input('customer_name')),
             'phone' => self::normalizePhone((string) $this->input('phone')),
             'email' => mb_strtolower(trim((string) $this->input('email'))),
+            'dropoff_address' => trim((string) $this->input('dropoff_address')),
         ]);
     }
 
@@ -44,7 +45,7 @@ class CheckoutRequest extends FormRequest
     }
 
     /**
-     * @return array<string, array<int, ValidationRule|string|In>>
+     * @return array<string, array<int, ValidationRule|string|Enum>>
      */
     public function rules(): array
     {
@@ -52,7 +53,11 @@ class CheckoutRequest extends FormRequest
             'customer_name' => ['required', 'string', 'max:100'],
             'phone' => ['required', 'string', 'regex:/^08[0-9]{8,12}$/'],
             'email' => ['required', 'string', 'email', 'max:150'],
-            'delivery_type' => ['required', Rule::in([DeliveryType::Pickup->value])],
+            'delivery_type' => ['required', Rule::enum(DeliveryType::class)],
+            // Kotak kasar wilayah Indonesia; area layanan sebenarnya dicek Lalamove saat quotation.
+            'dropoff_address' => ['exclude_unless:delivery_type,delivery', 'required', 'string', 'min:10', 'max:500'],
+            'dropoff_lat' => ['exclude_unless:delivery_type,delivery', 'required', 'numeric', 'between:-11,6'],
+            'dropoff_lng' => ['exclude_unless:delivery_type,delivery', 'required', 'numeric', 'between:95,141'],
             'bank' => ['required', Rule::enum(VirtualAccountBank::class)],
             'expected_total' => ['required', 'integer', 'min:0'],
         ];
@@ -69,6 +74,9 @@ class CheckoutRequest extends FormRequest
             'email' => 'email',
             'delivery_type' => 'cara pengambilan',
             'bank' => 'bank Virtual Account',
+            'dropoff_address' => 'alamat antar',
+            'dropoff_lat' => 'titik lokasi',
+            'dropoff_lng' => 'titik lokasi',
         ];
     }
 
@@ -79,8 +87,16 @@ class CheckoutRequest extends FormRequest
     {
         return [
             'phone.regex' => 'No. HP harus nomor Indonesia yang valid, contoh 081234567890.',
-            'delivery_type.in' => 'Saat ini pesanan hanya bisa diambil di tempat. Pengiriman Lalamove segera hadir.',
+            'dropoff_lat.required' => 'Tandai titik lokasi antar di peta.',
+            'dropoff_lng.required' => 'Tandai titik lokasi antar di peta.',
+            'dropoff_lat.between' => 'Titik lokasi harus berada di Indonesia.',
+            'dropoff_lng.between' => 'Titik lokasi harus berada di Indonesia.',
         ];
+    }
+
+    public function wantsDelivery(): bool
+    {
+        return $this->input('delivery_type') === DeliveryType::Delivery->value;
     }
 
     /**

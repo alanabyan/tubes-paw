@@ -113,6 +113,21 @@
                     @endif
                 </dl>
             </section>
+
+            @if ($order->delivery)
+                <section class="flex flex-col gap-2 rounded-2xl bg-white p-5 text-sm ring-1 ring-kopi-100" data-delivery-info>
+                    <h2 class="text-lg font-semibold text-kopi-950">Pengiriman</h2>
+                    <dl class="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
+                        <dt class="text-stone-500">Alamat antar</dt>
+                        <dd>{{ $order->delivery->dropoff_address }}</dd>
+                        <dt class="text-stone-500">Kendaraan</dt>
+                        <dd>{{ App\Services\DeliveryVehicle::label($order->delivery->service_type) }}</dd>
+                        <dt class="text-stone-500">Status kurir</dt>
+                        <dd>{{ $order->delivery->status->label() }}</dd>
+                    </dl>
+                    <p class="text-xs text-stone-500">Kurir Lalamove dipesan oleh admin setelah pembayaran diterima.</p>
+                </section>
+            @endif
         </div>
 
         <aside class="flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-kopi-100">
