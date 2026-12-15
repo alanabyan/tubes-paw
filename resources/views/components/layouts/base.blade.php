@@ -1,4 +1,4 @@
-@props(['title' => null])
+@props(['title' => null, 'site' => false])
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -11,7 +11,8 @@
         @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body {{ $attributes->class('min-h-screen bg-kopi-50 font-sans text-stone-800 antialiased') }}>
+    {{-- Halaman publik memakai body.site (resources/css/site.css); panel tetap memakai gaya Tailwind. --}}
+    <body {{ $attributes->class($site ? 'site' : 'min-h-screen bg-kopi-50 font-sans text-stone-800 antialiased') }}>
         {{ $slot }}
     </body>
 </html>

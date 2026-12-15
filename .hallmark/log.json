@@ -1,0 +1,34 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Index-First",
+  "theme": "spore",
+  "axes": "light/roman-serif/warm",
+  "hero": "Ledge",
+  "nav": "floating pill",
+  "footer": "statement",
+  "imagery": "photographs",
+  "photos": [
+   "Roasted_coffee_beans_on_the_surface._01",
+   "Green_Bean_Coffee",
+   "Dulmen_Kaffeebohnen_0547",
+   "Cooling_time_for_coffee"
+  ],
+  "entry": "price list",
+  "fingerprint": "spore-lab-cellar-index",
+  "sections": [
+   "hero",
+   "index",
+   "steps-split",
+   "footer"
+  ],
+  "signature": "price list set like a roastery menu",
+  "waived": [
+   "77"
+  ],
+  "prompt": "katalog biji kopi Nusantara grosir",
+  "date": "2026-12-15"
+ }
+]

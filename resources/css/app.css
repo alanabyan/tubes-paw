@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import './site/tokens.css' layer(components);
+@import './site/site.css' layer(components);
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';

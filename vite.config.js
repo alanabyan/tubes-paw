@@ -11,6 +11,10 @@ export default defineConfig({
             fonts: [
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
+                    styles: ['normal', 'italic'],
+                }),
+                bunny('Young Serif', {
+                    weights: [400],
                 }),
             ],
         }),
