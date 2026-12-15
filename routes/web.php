@@ -61,6 +61,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/produk/{product}/stok', [Admin\StockController::class, 'show'])->whereNumber('product')->name('products.stock');
         Route::post('/produk/{product}/stok', [Admin\StockController::class, 'adjust'])->whereNumber('product')->name('products.stock.adjust');
 
+        Route::get('/pesanan', [Admin\OrderController::class, 'index'])->name('orders.index');
+        Route::get('/pesanan/{order:code}', [Admin\OrderController::class, 'show'])->name('orders.show');
+        Route::patch('/pesanan/{order:code}/siap-diambil', [Admin\OrderController::class, 'markReady'])->name('orders.ready');
+        Route::patch('/pesanan/{order:code}/sudah-diambil', [Admin\OrderController::class, 'markPickedUp'])->name('orders.picked-up');
+
         Route::resource('supplier', Admin\SupplierController::class)
             ->except(['show'])
             ->names('suppliers');

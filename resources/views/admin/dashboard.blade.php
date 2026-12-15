@@ -1,5 +1,21 @@
 <x-layouts.panel title="Dashboard Admin">
-    <p class="text-sm text-stone-600">Halo, {{ auth()->user()->name }}. Berikut ringkasan stok saat ini.</p>
+    <p class="text-sm text-stone-600">Halo, {{ auth()->user()->name }}. Berikut ringkasan pesanan dan stok saat ini.</p>
+
+    @if ($orderTasks)
+        <section class="flex flex-col gap-3 rounded-2xl bg-white p-5 ring-1 ring-kopi-100" aria-labelledby="order-tasks-heading" data-order-tasks>
+            <h2 id="order-tasks-heading" class="font-semibold text-kopi-950">Pesanan perlu ditindaklanjuti</h2>
+            <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                @foreach ($orderTasks as $task)
+                    <li>
+                        <a href="{{ route('admin.orders.index', $task['filters']) }}" class="flex flex-col gap-0.5 rounded-xl bg-kopi-50 p-4 transition hover:bg-kopi-100">
+                            <span class="text-2xl font-semibold text-kopi-900 tabular-nums">{{ $task['count'] }}</span>
+                            <span class="text-sm text-stone-600">{{ $task['label'] }}</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 
     @if ($openAlerts->isNotEmpty())
         <section class="flex flex-col gap-3 rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-200" aria-labelledby="low-stock-heading" data-low-stock-alerts>
