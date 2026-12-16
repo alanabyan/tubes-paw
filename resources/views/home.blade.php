@@ -11,7 +11,7 @@
             </div>
 
             <figure class="photo home-hero__photo">
-                <img src="{{ asset('images/produk/gayo.png') }}" width="1024" height="1024" alt="Kemasan biji kopi Fakoe di atas meja bersama cangkir kopi" fetchpriority="high">
+                <img src="{{ asset('images/produk/kecil/gayo-besar.webp') }}" width="1024" height="1024" alt="Kemasan biji kopi Fakoe di atas meja bersama cangkir kopi" fetchpriority="high">
             </figure>
         </div>
     </section>
@@ -36,9 +36,9 @@
                 <ul class="product-grid" role="list">
                     @foreach ($products as $product)
                         <li @class(['product-card', 'product-card--out' => ! $product->canBeOrdered()])>
-                            @if ($product->imageUrl())
+                            @if ($product->thumbnailUrl())
                                 <figure class="photo product-card__photo">
-                                    <img src="{{ $product->imageUrl() }}" width="1024" height="1024" alt="Kemasan biji kopi {{ $product->name }}" loading="lazy">
+                                    <img src="{{ $product->thumbnailUrl() }}" width="640" height="640" alt="Kemasan biji kopi {{ $product->name }}" loading="lazy">
                                 </figure>
                             @else
                                 <figure class="photo photo--empty product-card__photo">

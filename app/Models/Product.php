@@ -90,6 +90,21 @@ class Product extends Model
     }
 
     /**
+     * URL foto versi kecil (WebP 640px di folder "kecil" di samping foto aslinya) untuk kartu dan pratinjau.
+     * Bila versi kecilnya belum ada, kembali ke foto asli.
+     */
+    public function thumbnailUrl(): ?string
+    {
+        if (! $this->image_path) {
+            return null;
+        }
+
+        $thumbnailPath = dirname($this->image_path).'/kecil/'.pathinfo($this->image_path, PATHINFO_FILENAME).'.webp';
+
+        return is_file(public_path($thumbnailPath)) ? asset($thumbnailPath) : $this->imageUrl();
+    }
+
+    /**
      * Stok yang masih bisa dibeli = stok fisik − reservasi.
      *
      * Butuh scope `withReservedKg()`; tanpa itu reservasi dianggap 0.

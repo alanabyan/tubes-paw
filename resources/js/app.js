@@ -164,6 +164,37 @@ if (rowPreviewList && window.matchMedia('(hover: hover) and (pointer: fine)').ma
         frame = Math.abs(target.x - current.x) + Math.abs(target.y - current.y) > 0.5 ? requestAnimationFrame(follow) : null;
     };
 
+    // Muat semua foto sekali, saat kursor pertama kali masuk ke daftar.
+    const loaded = new Map();
+    const preload = (url) => {
+        if (!loaded.has(url)) {
+            const image = new Image();
+            image.src = url;
+            loaded.set(url, image.decode().catch(() => {}));
+        }
+
+        return loaded.get(url);
+    };
+
+    rowPreviewList.addEventListener('pointerenter', () => {
+        rowPreviewList.querySelectorAll('[data-preview]').forEach((row) => preload(row.dataset.preview));
+    }, { once: true });
+
+    // Foto lama disembunyikan dulu; foto baris ini baru tampil setelah selesai dimuat,
+    // jadi pratinjau tidak pernah memperlihatkan foto produk lain.
+    const showPhotoOf = (row) => {
+        const url = row.dataset.preview;
+        preview.classList.remove('is-visible');
+
+        preload(url).then(() => {
+            if (activeRow !== row) {
+                return;
+            }
+            preview.src = url;
+            preview.classList.add('is-visible');
+        });
+    };
+
     const hide = () => {
         activeRow = null;
         preview.classList.remove('is-visible');
@@ -189,8 +220,7 @@ if (rowPreviewList && window.matchMedia('(hover: hover) and (pointer: fine)').ma
                 place();
             }
             activeRow = row;
-            preview.src = row.dataset.preview;
-            preview.classList.add('is-visible');
+            showPhotoOf(row);
         }
 
         if (reduceMotion.matches) {

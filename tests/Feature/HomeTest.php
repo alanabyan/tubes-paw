@@ -21,7 +21,7 @@ class HomeTest extends TestCase
             ->assertSee('Biji kopi pilihan, siap kamu seduh.')
             ->assertSee('Arabika Gayo')
             ->assertSee('165.000')
-            ->assertSee(asset('images/produk/gayo.png'))
+            ->assertSee(asset('images/produk/kecil/gayo.webp'))
             ->assertSee(route('catalog.index'))
             ->assertSee(route('orders.track.store'));
     }
@@ -83,6 +83,16 @@ class HomeTest extends TestCase
         $this->get(route('home'))
             ->assertSee('Stok habis')
             ->assertDontSee('name="qty_kg"', false);
+    }
+
+    public function test_cards_use_the_small_photo_and_fall_back_to_the_original(): void
+    {
+        $withThumbnail = Product::factory()->create(['image_path' => 'images/produk/toraja.png']);
+        $withoutThumbnail = Product::factory()->create(['image_path' => 'images/produk/belum-ada-versi-kecil.png']);
+
+        $this->assertSame(asset('images/produk/kecil/toraja.webp'), $withThumbnail->thumbnailUrl());
+        $this->assertSame(asset('images/produk/belum-ada-versi-kecil.png'), $withoutThumbnail->thumbnailUrl());
+        $this->assertNull(Product::factory()->make(['image_path' => null])->thumbnailUrl());
     }
 
     public function test_product_without_photo_uses_the_fallback_icon(): void

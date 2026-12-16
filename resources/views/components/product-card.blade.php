@@ -5,7 +5,7 @@
 @php($detailUrl = Route::has('catalog.show') ? route('catalog.show', $product) : null)
 
 <li @class(['price-row', 'price-row--out' => ! $canOrder])
-    @if ($product->imageUrl()) data-preview="{{ $product->imageUrl() }}" @endif
+    @if ($product->thumbnailUrl()) data-preview="{{ $product->thumbnailUrl() }}" @endif
 >
     <div class="price-row__name">
         <h3>

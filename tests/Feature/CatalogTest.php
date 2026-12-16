@@ -147,7 +147,7 @@ class CatalogTest extends TestCase
 
         $response = $this->get(route('catalog.index'))
             ->assertSee('data-row-preview', false)
-            ->assertSee('data-preview="'.asset('images/produk/gayo.png').'"', false);
+            ->assertSee('data-preview="'.asset('images/produk/kecil/gayo.webp').'"', false);
 
         $this->assertSame(1, substr_count($response->getContent(), 'data-preview="'));
     }
