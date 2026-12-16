@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\AddToCartRequest;
 use App\Http\Requests\UpdateCartItemRequest;
 use App\Services\Cart;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Number;
 use Illuminate\View\View;
 
 /**
@@ -31,11 +33,27 @@ class CartController extends Controller
         return redirect()->route('cart.index')->with('status', 'Produk ditambahkan ke keranjang.');
     }
 
-    public function update(UpdateCartItemRequest $request, Cart $cart, int $product): RedirectResponse
+    /**
+     * Ubah jumlah. Halaman keranjang mengirim lewat fetch (JSON) saat jumlah diketik,
+     * dan lewat form biasa bila JavaScript mati.
+     */
+    public function update(UpdateCartItemRequest $request, Cart $cart, int $product): RedirectResponse|JsonResponse
     {
         abort_unless($cart->quantityOf($product) > 0, 404);
 
         $cart->set($product, $request->integer('qty_kg'));
+
+        if ($request->expectsJson()) {
+            $lines = $cart->lines();
+            $line = $lines->firstWhere('product.id', $product);
+
+            return response()->json([
+                'qty_kg' => $line['qty_kg'],
+                'subtotal' => self::rupiah($line['subtotal']),
+                'total' => self::rupiah(Cart::total($lines)),
+                'has_problem' => $lines->contains(fn (array $cartLine): bool => $cartLine['problem'] !== null),
+            ]);
+        }
 
         return redirect()->route('cart.index')->with('status', 'Jumlah diperbarui.');
     }
@@ -45,5 +63,10 @@ class CartController extends Controller
         $cart->remove($product);
 
         return redirect()->route('cart.index')->with('status', 'Produk dihapus dari keranjang.');
+    }
+
+    private static function rupiah(int $value): string
+    {
+        return Number::currency($value, in: 'IDR', locale: 'id', precision: 0);
     }
 }

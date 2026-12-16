@@ -24,12 +24,12 @@ class ProductSeeder extends Seeder
         $admin = User::where('role', UserRole::Admin)->firstOrFail();
 
         $products = [
-            ['name' => 'Arabika Gayo Full Wash', 'type' => CoffeeType::Arabika, 'origin' => 'Aceh Tengah, Aceh', 'price_per_kg' => 165_000, 'stock_kg' => 1200, 'min_stock_kg' => 200],
-            ['name' => 'Arabika Toraja Sapan', 'type' => CoffeeType::Arabika, 'origin' => 'Toraja Utara, Sulawesi Selatan', 'price_per_kg' => 175_000, 'stock_kg' => 800, 'min_stock_kg' => 150],
-            ['name' => 'Arabika Kintamani Natural', 'type' => CoffeeType::Arabika, 'origin' => 'Bangli, Bali', 'price_per_kg' => 158_000, 'stock_kg' => 600, 'min_stock_kg' => 150],
-            ['name' => 'Arabika Flores Bajawa', 'type' => CoffeeType::Arabika, 'origin' => 'Ngada, NTT', 'price_per_kg' => 160_000, 'stock_kg' => 120, 'min_stock_kg' => 150],
-            ['name' => 'Robusta Dampit', 'type' => CoffeeType::Robusta, 'origin' => 'Kabupaten Malang, Jawa Timur', 'price_per_kg' => 78_000, 'stock_kg' => 2000, 'min_stock_kg' => 300],
-            ['name' => 'Robusta Temanggung', 'type' => CoffeeType::Robusta, 'origin' => 'Temanggung, Jawa Tengah', 'price_per_kg' => 82_000, 'stock_kg' => 1500, 'min_stock_kg' => 300],
+            ['name' => 'Arabika Gayo Full Wash', 'image_path' => 'images/produk/gayo.png', 'type' => CoffeeType::Arabika, 'origin' => 'Aceh Tengah, Aceh', 'price_per_kg' => 165_000, 'stock_kg' => 1200, 'min_stock_kg' => 200],
+            ['name' => 'Arabika Toraja Sapan', 'image_path' => 'images/produk/toraja.png', 'type' => CoffeeType::Arabika, 'origin' => 'Toraja Utara, Sulawesi Selatan', 'price_per_kg' => 175_000, 'stock_kg' => 800, 'min_stock_kg' => 150],
+            ['name' => 'Arabika Kintamani Natural', 'image_path' => 'images/produk/kintamani.png', 'type' => CoffeeType::Arabika, 'origin' => 'Bangli, Bali', 'price_per_kg' => 158_000, 'stock_kg' => 600, 'min_stock_kg' => 150],
+            ['name' => 'Arabika Flores Bajawa', 'image_path' => 'images/produk/flores-bajawa.png', 'type' => CoffeeType::Arabika, 'origin' => 'Ngada, NTT', 'price_per_kg' => 160_000, 'stock_kg' => 120, 'min_stock_kg' => 150],
+            ['name' => 'Robusta Dampit', 'image_path' => 'images/produk/dampit.png', 'type' => CoffeeType::Robusta, 'origin' => 'Kabupaten Malang, Jawa Timur', 'price_per_kg' => 78_000, 'stock_kg' => 2000, 'min_stock_kg' => 300],
+            ['name' => 'Robusta Temanggung', 'image_path' => 'images/produk/temanggung.png', 'type' => CoffeeType::Robusta, 'origin' => 'Temanggung, Jawa Tengah', 'price_per_kg' => 82_000, 'stock_kg' => 1500, 'min_stock_kg' => 300],
         ];
 
         foreach ($products as $data) {
@@ -42,6 +42,7 @@ class ProductSeeder extends Seeder
                     'name' => $data['name'],
                     'type' => $data['type'],
                     'origin' => $data['origin'],
+                    'image_path' => $data['image_path'] ?? null,
                     'min_stock_kg' => $data['min_stock_kg'],
                     'min_order_kg' => 50,
                     'price_per_kg' => $data['price_per_kg'],

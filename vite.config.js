@@ -13,8 +13,11 @@ export default defineConfig({
                     weights: [400, 500, 600],
                     styles: ['normal', 'italic'],
                 }),
-                bunny('Young Serif', {
-                    weights: [400],
+                bunny('Poppins', {
+                    weights: [500, 600, 700],
+                }),
+                bunny('Plus Jakarta Sans', {
+                    weights: [400, 500, 600],
                 }),
             ],
         }),

@@ -76,17 +76,25 @@
                                         inputmode="numeric"
                                         required
                                         data-subtotal-qty
+                                        data-qty-guard
+                                        data-product-name="{{ $product->name }}"
+                                        data-qty-message="#qty_kg-desc"
+                                        data-qty-invalid-target=".field__control"
+                                        data-qty-invalid-class="is-invalid"
                                         class="field__input"
                                         aria-describedby="qty_kg-desc"
                                         @if ($qtyError) aria-invalid="true" @endif
                                     >
                                     <span class="field__suffix">kg</span>
                                 </div>
-                                @if ($qtyError)
-                                    <p id="qty_kg-desc" class="field__error">{{ $qtyError }}</p>
-                                @else
-                                    <p id="qty_kg-desc" class="field__hint">{{ $qtyHint }}</p>
-                                @endif
+                                <p
+                                    id="qty_kg-desc"
+                                    @class(['field__error' => $qtyError, 'field__hint' => ! $qtyError])
+                                    data-hint="{{ $qtyHint }}"
+                                    data-error-class="field__error"
+                                    data-hint-class="field__hint"
+                                    aria-live="polite"
+                                >{{ $qtyError ?: $qtyHint }}</p>
                             </div>
 
                             <div class="buy__total">

@@ -125,6 +125,59 @@ class CartTest extends TestCase
             ->assertSessionHas('cart', [$product->id => 60]);
     }
 
+    public function test_rejected_update_tells_the_quantity_kept_in_cart(): void
+    {
+        $product = Product::factory()->create(['stock_kg' => 500, 'min_order_kg' => 50]);
+
+        $this->withSession(['cart' => [$product->id => 60]])
+            ->from(route('cart.index'))
+            ->followingRedirects()
+            ->patch(route('cart.update', $product), ['qty_kg' => 30])
+            ->assertOk()
+            ->assertSee('Minimal order '.$product->name.' adalah 50 kg.')
+            ->assertSeeText('Jumlah di keranjang tetap 60 kg.');
+    }
+
+    public function test_cart_quantity_field_enforces_minimum_and_stock_in_the_browser(): void
+    {
+        $product = Product::factory()->create(['stock_kg' => 500, 'min_order_kg' => 50]);
+
+        $this->withSession(['cart' => [$product->id => 60]])
+            ->get(route('cart.index'))
+            ->assertSee('min="50"', false)
+            ->assertSee('max="500"', false)
+            ->assertSee('data-qty-guard', false)
+            ->assertDontSee('min="1"', false);
+    }
+
+    public function test_cart_page_saves_quantity_without_reload(): void
+    {
+        $arabika = Product::factory()->create(['price_per_kg' => 100000, 'stock_kg' => 500, 'min_order_kg' => 50]);
+        $robusta = Product::factory()->create(['price_per_kg' => 50000, 'stock_kg' => 500, 'min_order_kg' => 50]);
+
+        $this->withSession(['cart' => [$arabika->id => 60, $robusta->id => 50]])
+            ->patchJson(route('cart.update', $arabika), ['qty_kg' => 80])
+            ->assertOk()
+            ->assertExactJson([
+                'qty_kg' => 80,
+                'subtotal' => "Rp\u{a0}8.000.000",
+                'total' => "Rp\u{a0}10.500.000",
+                'has_problem' => false,
+            ])
+            ->assertSessionHas('cart', [$arabika->id => 80, $robusta->id => 50]);
+    }
+
+    public function test_cart_page_save_below_minimum_returns_the_error(): void
+    {
+        $product = Product::factory()->create(['stock_kg' => 500, 'min_order_kg' => 50]);
+
+        $this->withSession(['cart' => [$product->id => 60]])
+            ->patchJson(route('cart.update', $product), ['qty_kg' => 30])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['qty_kg' => 'Minimal order '.$product->name.' adalah 50 kg.'])
+            ->assertSessionHas('cart', [$product->id => 60]);
+    }
+
     public function test_updating_product_not_in_cart_is_not_found(): void
     {
         $product = Product::factory()->create(['stock_kg' => 500, 'min_order_kg' => 50]);

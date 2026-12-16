@@ -113,6 +113,7 @@ class CatalogTest extends TestCase
             ->assertSee('name="qty_kg"', false)
             ->assertSee('min="50"', false)
             ->assertSee('max="700"', false)
+            ->assertSee('data-qty-guard', false)
             ->assertSee('8.750.000');
     }
 
@@ -137,6 +138,18 @@ class CatalogTest extends TestCase
     {
         $this->get('/produk/999')->assertNotFound();
         $this->get('/produk/abc')->assertNotFound();
+    }
+
+    public function test_price_rows_carry_the_product_photo_for_the_hover_preview(): void
+    {
+        Product::factory()->create(['name' => 'Arabika Gayo', 'image_path' => 'images/produk/gayo.png']);
+        Product::factory()->create(['name' => 'Tanpa Foto', 'image_path' => null]);
+
+        $response = $this->get(route('catalog.index'))
+            ->assertSee('data-row-preview', false)
+            ->assertSee('data-preview="'.asset('images/produk/gayo.png').'"', false);
+
+        $this->assertSame(1, substr_count($response->getContent(), 'data-preview="'));
     }
 
     private function reserve(Product $product, int $qtyKg, OrderStatus $status, $expiresAt): void

@@ -22,7 +22,7 @@
         <p id="{{ $id }}-desc" class="text-sm text-red-600">{{ $message }}</p>
     @else
         @if ($hint)
-            <p id="{{ $id }}-desc" class="text-xs text-stone-500">{{ $hint }}</p>
+            <p id="{{ $id }}-desc" class="text-xs text-stone-600">{{ $hint }}</p>
         @endif
     @enderror
 </div>

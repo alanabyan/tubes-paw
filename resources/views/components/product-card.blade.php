@@ -4,7 +4,9 @@
 @php($canOrder = $product->canBeOrdered())
 @php($detailUrl = Route::has('catalog.show') ? route('catalog.show', $product) : null)
 
-<li @class(['price-row', 'price-row--out' => ! $canOrder])>
+<li @class(['price-row', 'price-row--out' => ! $canOrder])
+    @if ($product->imageUrl()) data-preview="{{ $product->imageUrl() }}" @endif
+>
     <div class="price-row__name">
         <h3>
             @if ($detailUrl)

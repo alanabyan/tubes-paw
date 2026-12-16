@@ -3,7 +3,7 @@
 
     <div class="flex flex-col gap-1">
         <h1 class="text-3xl font-semibold tracking-tight text-kopi-950">Checkout</h1>
-        <p class="text-stone-500">Isi data pemesan. Tidak perlu membuat akun.</p>
+        <p class="text-stone-600">Isi data pemesan. Tidak perlu membuat akun.</p>
     </div>
 
     @if ($errors->has('cart'))
@@ -47,7 +47,7 @@
                     <input type="radio" name="delivery_type" value="{{ $pickup }}" @checked($selectedType === $pickup) class="mt-1 accent-kopi-800">
                     <span class="flex flex-col gap-1">
                         <span class="font-medium text-kopi-950">{{ App\Enums\DeliveryType::Pickup->label() }}</span>
-                        <span class="text-sm text-stone-500">Tanpa ongkir. Ambil di gudang setelah admin menandai pesanan siap diambil.</span>
+                        <span class="text-sm text-stone-600">Tanpa ongkir. Ambil di gudang setelah admin menandai pesanan siap diambil.</span>
                         @if (config('services.warehouse.address'))
                             <span class="text-sm text-stone-600">Gudang: {{ config('services.warehouse.address') }}</span>
                         @endif
@@ -59,7 +59,7 @@
                         <input type="radio" name="delivery_type" value="{{ $deliveryValue }}" @checked($selectedType === $deliveryValue) class="mt-1 accent-kopi-800">
                         <span class="flex flex-col gap-1">
                             <span class="font-medium text-kopi-950">{{ App\Enums\DeliveryType::Delivery->label() }}</span>
-                            <span class="text-sm text-stone-500">Ongkir dihitung dari titik di peta. Total <x-kg :value="$totalKg" />, kendaraan: {{ $vehicleLabel }}.</span>
+                            <span class="text-sm text-stone-600">Ongkir dihitung dari titik di peta. Total <x-kg :value="$totalKg" />, kendaraan: {{ $vehicleLabel }}.</span>
                         </span>
                     </label>
                 @else
@@ -88,7 +88,7 @@
                 >
                     <div class="flex flex-col gap-1">
                         <h2 id="delivery-heading" class="text-lg font-semibold text-kopi-950">Alamat antar</h2>
-                        <p class="text-sm text-stone-500">Klik peta atau geser penanda ke lokasi tujuan. Ongkir dihitung otomatis.</p>
+                        <p class="text-sm text-stone-600">Klik peta atau geser penanda ke lokasi tujuan. Ongkir dihitung otomatis.</p>
                     </div>
 
                     <div class="relative">
@@ -126,7 +126,7 @@
                     <li class="flex justify-between gap-4">
                         <span>
                             <span class="font-medium text-kopi-950">{{ $line['product']->name }}</span><br>
-                            <span class="text-stone-500"><x-kg :value="$line['qty_kg']" /> × <x-rupiah :value="$line['product']->price_per_kg" /></span>
+                            <span class="text-stone-600"><x-kg :value="$line['qty_kg']" /> × <x-rupiah :value="$line['product']->price_per_kg" /></span>
                         </span>
                         <span class="shrink-0 tabular-nums"><x-rupiah :value="$line['subtotal']" /></span>
                     </li>
@@ -152,7 +152,7 @@
                 Buat pesanan
             </button>
 
-            <p class="text-xs text-stone-500">
+            <p class="text-xs text-stone-600">
                 Setelah pesanan dibuat, stok disisihkan untuk Anda dan Anda punya waktu {{ App\Models\Order::PAYMENT_WINDOW_HOURS }} jam untuk membayar lewat Virtual Account. Lewat dari itu pesanan otomatis batal.
             </p>
         </aside>

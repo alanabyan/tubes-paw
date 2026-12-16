@@ -11,7 +11,7 @@
         'border-red-400 focus-within:border-red-500 focus-within:ring-red-100' => $errors->has($name),
     ])>
         @if ($prefix)
-            <span class="flex items-center bg-stone-50 px-3 text-sm text-stone-500">{{ $prefix }}</span>
+            <span class="flex items-center bg-stone-50 px-3 text-sm text-stone-600">{{ $prefix }}</span>
         @endif
         <input
             id="{{ $id }}"
@@ -23,7 +23,7 @@
             @error($name) aria-invalid="true" @enderror
         >
         @if ($suffix)
-            <span class="flex items-center bg-stone-50 px-3 text-sm text-stone-500">{{ $suffix }}</span>
+            <span class="flex items-center bg-stone-50 px-3 text-sm text-stone-600">{{ $suffix }}</span>
         @endif
     </div>
 
@@ -31,7 +31,7 @@
         <p id="{{ $id }}-desc" class="text-sm text-red-600">{{ $message }}</p>
     @else
         @if ($hint)
-            <p id="{{ $id }}-desc" class="text-xs text-stone-500">{{ $hint }}</p>
+            <p id="{{ $id }}-desc" class="text-xs text-stone-600">{{ $hint }}</p>
         @endif
     @enderror
 </div>

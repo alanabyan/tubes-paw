@@ -11,19 +11,19 @@
 
     @if ($delivery->driver_name)
         <dl class="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]" data-driver-info>
-            <dt class="text-stone-500">Driver</dt>
+            <dt class="text-stone-600">Driver</dt>
             <dd>{{ $delivery->driver_name }}</dd>
             @if ($delivery->driver_phone)
-                <dt class="text-stone-500">No. HP driver</dt>
+                <dt class="text-stone-600">No. HP driver</dt>
                 <dd><a href="tel:{{ $delivery->driver_phone }}" class="text-kopi-800 hover:underline">{{ $delivery->driver_phone }}</a></dd>
             @endif
             @if ($delivery->plate)
-                <dt class="text-stone-500">Plat nomor</dt>
+                <dt class="text-stone-600">Plat nomor</dt>
                 <dd class="font-mono">{{ $delivery->plate }}</dd>
             @endif
         </dl>
     @elseif ($delivery->status === App\Enums\DeliveryStatus::AssigningDriver)
-        <p class="text-stone-500">Lalamove sedang mencarikan driver.</p>
+        <p class="text-stone-600">Lalamove sedang mencarikan driver.</p>
     @endif
 
     @if ($delivery->share_link)
@@ -42,7 +42,7 @@
                         'bg-kopi-200' => ! $loop->first,
                     ]) aria-hidden="true"></span>
                     <p @class(['font-medium text-kopi-950' => $loop->first, 'text-stone-700' => ! $loop->first])>{{ $log->label() }}</p>
-                    <p class="text-xs text-stone-500">
+                    <p class="text-xs text-stone-600">
                         {{ $log->logged_at->timezone(config('app.timezone'))->translatedFormat('j M Y, H:i') }} WIB
                         @if ($forAdmin && $log->lat !== null)
                             · <a href="https://www.google.com/maps?q={{ $log->lat }},{{ $log->lng }}" target="_blank" rel="noopener" class="font-mono hover:underline">{{ $log->lat }}, {{ $log->lng }}</a>
@@ -52,6 +52,6 @@
             @endforeach
         </ol>
     @elseif ($forAdmin)
-        <p class="text-xs text-stone-500">Belum ada webhook dari Lalamove untuk order ini.</p>
+        <p class="text-xs text-stone-600">Belum ada webhook dari Lalamove untuk order ini.</p>
     @endif
 </section>

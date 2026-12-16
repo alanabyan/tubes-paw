@@ -7,9 +7,9 @@
 
     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div class="flex flex-col gap-1">
-            <p class="text-sm text-stone-500">Kode pesanan</p>
+            <p class="text-sm text-stone-600">Kode pesanan</p>
             <h1 class="font-mono text-3xl font-semibold tracking-tight text-kopi-950">{{ $order->code }}</h1>
-            <p class="text-sm text-stone-500">Dibuat {{ $order->created_at->translatedFormat('j F Y, H:i') }} WIB · {{ $order->delivery_type->label() }}</p>
+            <p class="text-sm text-stone-600">Dibuat {{ $order->created_at->translatedFormat('j F Y, H:i') }} WIB · {{ $order->delivery_type->label() }}</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
@@ -49,7 +49,7 @@
                     <h2 id="va-heading" class="text-lg font-semibold text-kopi-950">Bayar lewat Virtual Account {{ $payment->bank->label() }}</h2>
 
                     <div class="flex flex-col gap-1">
-                        <span class="text-xs text-stone-500">Nomor Virtual Account</span>
+                        <span class="text-xs text-stone-600">Nomor Virtual Account</span>
                         <div class="flex flex-wrap items-center gap-3">
                             <span class="font-mono text-2xl font-semibold tracking-wider text-kopi-950 tabular-nums" data-va-number>{{ $payment->va_number }}</span>
                             <button type="button" class="rounded-lg bg-kopi-100 px-3 py-1.5 text-sm font-medium text-kopi-900 transition hover:bg-kopi-200" data-copy="{{ $payment->va_number }}" data-copied-label="Tersalin">Salin</button>
@@ -58,11 +58,11 @@
 
                     <dl class="grid gap-4 sm:grid-cols-2">
                         <div>
-                            <dt class="text-xs text-stone-500">Jumlah yang harus dibayar</dt>
+                            <dt class="text-xs text-stone-600">Jumlah yang harus dibayar</dt>
                             <dd class="text-xl font-semibold text-kopi-900 tabular-nums"><x-rupiah :value="$order->total" /></dd>
                         </div>
                         <div>
-                            <dt class="text-xs text-stone-500">Bayar sebelum</dt>
+                            <dt class="text-xs text-stone-600">Bayar sebelum</dt>
                             <dd class="text-xl font-semibold text-kopi-900">{{ $payment->expires_at->translatedFormat('j F Y, H:i') }} WIB</dd>
                         </div>
                     </dl>
@@ -73,7 +73,7 @@
                         <li>Pastikan jumlahnya sama persis, lalu selesaikan pembayaran.</li>
                     </ol>
 
-                    <p class="flex items-center gap-2 text-xs text-stone-500" role="status" data-payment-watch-status>
+                    <p class="flex items-center gap-2 text-xs text-stone-600" role="status" data-payment-watch-status>
                         <span class="relative flex size-2" aria-hidden="true">
                             <span class="absolute inline-flex size-full animate-ping rounded-full bg-amber-400 opacity-75 motion-reduce:animate-none"></span>
                             <span class="relative inline-flex size-2 rounded-full bg-amber-500"></span>
@@ -126,14 +126,14 @@
             <section class="flex flex-col gap-2 rounded-2xl bg-white p-5 text-sm ring-1 ring-kopi-100">
                 <h2 class="text-lg font-semibold text-kopi-950">Data pemesan</h2>
                 <dl class="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
-                    <dt class="text-stone-500">Nama</dt>
+                    <dt class="text-stone-600">Nama</dt>
                     <dd>{{ $order->customer_name }}</dd>
-                    <dt class="text-stone-500">No. HP</dt>
+                    <dt class="text-stone-600">No. HP</dt>
                     <dd>{{ $order->phone }}</dd>
-                    <dt class="text-stone-500">Email</dt>
+                    <dt class="text-stone-600">Email</dt>
                     <dd>{{ $order->email }}</dd>
                     @if ($order->delivery_type === App\Enums\DeliveryType::Pickup && config('services.warehouse.address'))
-                        <dt class="text-stone-500">Ambil di</dt>
+                        <dt class="text-stone-600">Ambil di</dt>
                         <dd>{{ config('services.warehouse.address') }}</dd>
                     @endif
                 </dl>
@@ -143,15 +143,15 @@
                 <section class="flex flex-col gap-2 rounded-2xl bg-white p-5 text-sm ring-1 ring-kopi-100" data-delivery-info>
                     <h2 class="text-lg font-semibold text-kopi-950">Pengiriman</h2>
                     <dl class="grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
-                        <dt class="text-stone-500">Alamat antar</dt>
+                        <dt class="text-stone-600">Alamat antar</dt>
                         <dd>{{ $order->delivery->dropoff_address }}</dd>
-                        <dt class="text-stone-500">Kendaraan</dt>
+                        <dt class="text-stone-600">Kendaraan</dt>
                         <dd>{{ App\Services\DeliveryVehicle::label($order->delivery->service_type) }}</dd>
-                        <dt class="text-stone-500">Status kurir</dt>
+                        <dt class="text-stone-600">Status kurir</dt>
                         <dd>{{ $order->delivery->status->label() }}</dd>
                     </dl>
                     @if ($order->delivery->status === App\Enums\DeliveryStatus::NotBooked)
-                        <p class="text-xs text-stone-500">Kurir Lalamove dipesan oleh admin setelah pembayaran diterima.</p>
+                        <p class="text-xs text-stone-600">Kurir Lalamove dipesan oleh admin setelah pembayaran diterima.</p>
                     @endif
                 </section>
 
@@ -169,7 +169,7 @@
                     <li class="flex justify-between gap-4">
                         <span>
                             <span class="font-medium text-kopi-950">{{ $item->product->name }}</span><br>
-                            <span class="text-stone-500"><x-kg :value="$item->qty_kg" /> × <x-rupiah :value="$item->price_per_kg" /></span>
+                            <span class="text-stone-600"><x-kg :value="$item->qty_kg" /> × <x-rupiah :value="$item->price_per_kg" /></span>
                         </span>
                         <span class="shrink-0 tabular-nums"><x-rupiah :value="$item->subtotal" /></span>
                     </li>

@@ -10,7 +10,7 @@ class ExampleTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Beranda (katalog) bisa dibuka tanpa login.
+     * Beranda bisa dibuka tanpa login.
      */
     public function test_the_application_returns_a_successful_response(): void
     {

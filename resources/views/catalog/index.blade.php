@@ -1,22 +1,10 @@
-<x-layouts.public title="Katalog biji kopi" bleed>
-    <section class="site-hero is-night" aria-labelledby="hero-heading">
-        <x-site.photo name="hero" class="site-hero__photo" priority />
-
-        <div class="site-container site-hero__content">
-            <h1 id="hero-heading" class="t-display">Biji kopi Nusantara, langsung dari gudang</h1>
-            <p class="lead">Minimal 50 kg per produk, tanpa perlu daftar akun.</p>
-            <div class="site-hero__actions">
-                <a href="#katalog" class="btn btn--primary">Lihat daftar harga</a>
-            </div>
-        </div>
-    </section>
-
+<x-layouts.public title="Biji kopi" bleed>
     <section id="katalog" class="site-section" aria-labelledby="katalog-heading">
         <div class="site-container">
             <div class="section-head">
-                <h2 id="katalog-heading" class="t-section">
-                    {{ $selectedType ? 'Kopi '.$selectedType->label() : 'Semua produk' }} <span class="section-head__count">({{ $products->count() }})</span>
-                </h2>
+                <h1 id="katalog-heading" class="t-section">
+                    {{ $selectedType ? 'Kopi '.$selectedType->label() : 'Semua biji kopi' }} <span class="section-head__count">({{ $products->count() }})</span>
+                </h1>
 
                 <nav aria-label="Filter jenis kopi" class="chips">
                     <a href="{{ route('catalog.index') }}#katalog" class="chip" @if (! $selectedType) aria-current="page" @endif>Semua</a>
@@ -40,7 +28,7 @@
                         <span>Harga per kg</span>
                     </div>
 
-                    <ol class="price-list">
+                    <ol class="price-list" data-row-preview>
                         @foreach ($products as $product)
                             <x-product-card :product="$product" />
                         @endforeach

@@ -18,11 +18,102 @@ document.querySelectorAll('[data-subtotal-form]').forEach((form) => {
     }
 
     const update = () => {
-        const qty = Math.floor(Number(qtyInput.value));
-        output.textContent = qty > 0 ? rupiah.format(price * qty) : '–';
+        const qty = Number(qtyInput.value);
+        output.textContent = qtyInput.value !== '' && qtyInput.checkValidity() ? rupiah.format(price * qty) : '–';
     };
 
     qtyInput.addEventListener('input', update);
+    qtyInput.addEventListener('qty-checked', update);
+    update();
+});
+
+/**
+ * Cek jumlah kg langsung saat diketik, dengan pesan yang sama seperti server
+ * (minimal order, stok tersedia, bilangan bulat). Server tetap memvalidasi ulang.
+ *
+ * <input type="number" min="50" max="925" data-qty-guard data-product-name="Arabika Gayo"
+ *        data-qty-message="#qty-msg" data-qty-invalid-class="is-invalid" data-qty-invalid-target=".field__control">
+ * <p id="qty-msg" data-hint="Bilangan bulat, 50–925 kg." data-error-class="field__error" data-hint-class="field__hint">…</p>
+ */
+const kg = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+
+const qtyProblem = (input) => {
+    if (input.value.trim() === '') {
+        return 'Jumlah wajib diisi.';
+    }
+
+    const qty = Number(input.value);
+    const min = Number(input.min);
+    const max = input.max === '' ? Infinity : Number(input.max);
+    const name = input.dataset.productName ?? 'produk ini';
+
+    if (!Number.isInteger(qty)) {
+        return 'Jumlah harus bilangan bulat (kg).';
+    }
+
+    if (qty < min) {
+        return `Minimal order ${name} adalah ${kg.format(min)} kg.`;
+    }
+
+    if (qty > max) {
+        return `Stok ${name} yang tersedia tinggal ${kg.format(max)} kg.`;
+    }
+
+    return '';
+};
+
+document.querySelectorAll('[data-qty-guard]').forEach((input) => {
+    const message = document.querySelector(input.dataset.qtyMessage);
+    const invalidTarget = input.dataset.qtyInvalidTarget ? input.closest(input.dataset.qtyInvalidTarget) : input;
+    const invalidClasses = (input.dataset.qtyInvalidClass ?? '').split(' ').filter(Boolean);
+    const originalText = message?.dataset.hint ?? message?.textContent.trim() ?? '';
+    const originalHidden = message?.hidden ?? false;
+    let touched = input.getAttribute('aria-invalid') === 'true';
+
+    const render = () => {
+        const problem = qtyProblem(input);
+        input.setCustomValidity(problem);
+
+        const showProblem = problem !== '' && touched;
+        if (showProblem) {
+            input.setAttribute('aria-invalid', 'true');
+        } else {
+            input.removeAttribute('aria-invalid');
+        }
+        invalidClasses.forEach((name) => invalidTarget?.classList.toggle(name, showProblem));
+
+        if (!message) {
+            return;
+        }
+
+        if (showProblem) {
+            message.textContent = problem;
+            message.hidden = false;
+        } else if (touched) {
+            message.textContent = originalText;
+            message.hidden = originalHidden || originalText === '';
+        }
+
+        if (message.dataset.errorClass) {
+            message.classList.toggle(message.dataset.errorClass, showProblem);
+        }
+
+        if (message.dataset.hintClass) {
+            message.classList.toggle(message.dataset.hintClass, !showProblem);
+        }
+    };
+
+    input.addEventListener('input', () => {
+        touched = true;
+        render();
+        input.dispatchEvent(new Event('qty-checked'));
+    });
+    input.addEventListener('invalid', () => {
+        touched = true;
+        render();
+    });
+
+    render();
 });
 
 /**
@@ -45,6 +136,75 @@ document.querySelectorAll('[data-copy]').forEach((button) => {
         }
     });
 });
+
+// Daftar harga: foto produk muncul dan mengikuti kursor saat baris disorot (hanya perangkat dengan mouse).
+const rowPreviewList = document.querySelector('[data-row-preview]');
+
+if (rowPreviewList && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const preview = document.createElement('img');
+    preview.className = 'row-preview';
+    preview.alt = '';
+    preview.setAttribute('aria-hidden', 'true');
+    document.body.append(preview);
+
+    const target = { x: 0, y: 0 };
+    const current = { x: 0, y: 0 };
+    let frame = null;
+    let activeRow = null;
+
+    const place = () => {
+        preview.style.transform = `translate3d(${current.x}px, ${current.y}px, 0)`;
+    };
+
+    const follow = () => {
+        current.x += (target.x - current.x) * 0.18;
+        current.y += (target.y - current.y) * 0.18;
+        place();
+        frame = Math.abs(target.x - current.x) + Math.abs(target.y - current.y) > 0.5 ? requestAnimationFrame(follow) : null;
+    };
+
+    const hide = () => {
+        activeRow = null;
+        preview.classList.remove('is-visible');
+    };
+
+    rowPreviewList.addEventListener('pointermove', (event) => {
+        const row = event.target.closest('[data-preview]');
+
+        if (!row) {
+            hide();
+
+            return;
+        }
+
+        target.x = event.clientX;
+        target.y = event.clientY;
+
+        if (row !== activeRow) {
+            // Baris baru: foto langsung muncul di posisi kursor, tidak meluncur dari baris sebelumnya.
+            if (!activeRow) {
+                current.x = target.x;
+                current.y = target.y;
+                place();
+            }
+            activeRow = row;
+            preview.src = row.dataset.preview;
+            preview.classList.add('is-visible');
+        }
+
+        if (reduceMotion.matches) {
+            current.x = target.x;
+            current.y = target.y;
+            place();
+        } else if (!frame) {
+            frame = requestAnimationFrame(follow);
+        }
+    });
+
+    rowPreviewList.addEventListener('pointerleave', hide);
+    window.addEventListener('scroll', hide, { passive: true });
+}
 
 // Peta checkout (Leaflet) hanya dimuat di halaman yang membutuhkannya.
 if (document.querySelector('[data-delivery-panel]')) {
@@ -113,4 +273,173 @@ if (paymentWatch) {
     if (msUntilExpiry > 0 && msUntilExpiry < 2 ** 31) {
         setTimeout(() => window.location.reload(), msUntilExpiry + 1000);
     }
+}
+
+/**
+ * Keranjang: jumlah tersimpan otomatis 600 ms setelah berhenti mengetik, atau langsung saat
+ * Enter ditekan atau kolom ditinggalkan. Tombol "Ubah" disembunyikan; tanpa JavaScript
+ * form biasa tetap jalan. Klik "Lanjut ke checkout" menunggu penyimpanan yang masih berjalan.
+ *
+ * <div data-cart data-has-problem="0">
+ *   <form data-cart-autosave data-saved-qty="60"> <input name="qty_kg" data-qty-guard> … </form>
+ *   <p data-cart-line-subtotal><span>Rp 9.900.000</span></p>
+ *   <span data-cart-total><span>Rp 9.900.000</span></span>
+ *   <a data-cart-checkout href="/checkout">
+ * </div>
+ */
+const cart = document.querySelector('[data-cart]');
+
+if (cart) {
+    const pending = new Set();
+    const savers = [];
+    const total = cart.querySelector('[data-cart-total]');
+    const hadProblem = cart.dataset.hasProblem === '1';
+    const formatKg = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+
+    cart.querySelectorAll('[data-cart-autosave]').forEach((form) => {
+        const input = form.querySelector('input[name="qty_kg"]');
+        const button = form.querySelector('[data-cart-save-button]');
+        const status = form.querySelector('[data-cart-save-status]');
+        const error = document.querySelector(input.dataset.qtyMessage);
+        const subtotal = form.closest('li')?.querySelector('[data-cart-line-subtotal]');
+        let timer = null;
+        let controller = null;
+        let inflight = null;
+        let failed = false;
+
+        if (button) {
+            button.hidden = true;
+        }
+
+        const showStatus = (text) => {
+            status.textContent = text;
+            status.hidden = text === '';
+        };
+
+        const showError = (text) => {
+            error.textContent = text;
+            error.hidden = false;
+            input.setAttribute('aria-invalid', 'true');
+        };
+
+        const save = () => {
+            clearTimeout(timer);
+            timer = null;
+
+            if (!input.checkValidity()) {
+                return Promise.resolve(false);
+            }
+
+            if (input.value === form.dataset.savedQty) {
+                return Promise.resolve(!failed);
+            }
+
+            if (inflight && inflight.qty === input.value) {
+                return inflight.request;
+            }
+
+            controller?.abort();
+            controller = new AbortController();
+            showStatus('Menyimpan…');
+
+            const request = fetch(form.action, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(form),
+                signal: controller.signal,
+            })
+                .then(async (response) => {
+                    if (response.status === 419) {
+                        window.location.reload();
+
+                        return false;
+                    }
+
+                    const data = await response.json().catch(() => ({}));
+
+                    if (!response.ok) {
+                        failed = true;
+                        showError(data.errors?.qty_kg?.[0] ?? 'Jumlah belum bisa disimpan. Coba lagi.');
+                        showStatus(`Jumlah di keranjang tetap ${formatKg.format(Number(form.dataset.savedQty))} kg.`);
+
+                        return false;
+                    }
+
+                    failed = false;
+                    form.dataset.savedQty = String(data.qty_kg);
+                    form.querySelector('[data-cart-kept-note]')?.remove();
+
+                    if (subtotal?.firstElementChild) {
+                        subtotal.firstElementChild.textContent = data.subtotal;
+                    }
+
+                    if (total?.firstElementChild) {
+                        total.firstElementChild.textContent = data.total;
+                    }
+
+                    showStatus('Tersimpan.');
+
+                    if (data.has_problem !== hadProblem) {
+                        window.location.reload();
+                    }
+
+                    return true;
+                })
+                .catch((exception) => {
+                    if (exception.name === 'AbortError') {
+                        return false;
+                    }
+
+                    failed = true;
+                    showStatus('Koneksi terputus. Jumlah belum tersimpan.');
+
+                    return false;
+                })
+                .finally(() => {
+                    pending.delete(request);
+
+                    if (inflight?.request === request) {
+                        inflight = null;
+                    }
+                });
+
+            pending.add(request);
+            inflight = { qty: input.value, request };
+
+            return request;
+        };
+
+        input.addEventListener('input', () => {
+            clearTimeout(timer);
+            showStatus('');
+
+            if (input.checkValidity()) {
+                timer = setTimeout(save, 600);
+            }
+        });
+        input.addEventListener('change', save);
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+
+            if (input.reportValidity()) {
+                save();
+            }
+        });
+
+        savers.push(save);
+    });
+
+    cart.querySelector('[data-cart-checkout]')?.addEventListener('click', async (event) => {
+        event.preventDefault();
+        const link = event.currentTarget;
+        link.setAttribute('aria-busy', 'true');
+
+        const results = await Promise.all([...savers.map((save) => save()), ...pending]);
+
+        link.removeAttribute('aria-busy');
+
+        if (results.every((result) => result !== false)) {
+            window.location.href = link.href;
+        }
+    });
 }

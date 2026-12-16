@@ -6,6 +6,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CronController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LalamoveWebhookController;
 use App\Http\Controllers\MidtransNotificationController;
 use App\Http\Controllers\NotificationController;
@@ -14,7 +15,8 @@ use App\Http\Controllers\Owner;
 use App\Http\Controllers\TrackOrderController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [CatalogController::class, 'index'])->name('catalog.index');
+Route::get('/', HomeController::class)->name('home');
+Route::get('/biji-kopi', [CatalogController::class, 'index'])->name('catalog.index');
 Route::get('/produk/{product}', [CatalogController::class, 'show'])->whereNumber('product')->name('catalog.show');
 
 Route::controller(CartController::class)->prefix('keranjang')->name('cart.')->group(function () {

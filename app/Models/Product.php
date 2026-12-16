@@ -29,6 +29,7 @@ class Product extends Model
         'name',
         'type',
         'origin',
+        'image_path',
         'min_stock_kg',
         'min_order_kg',
         'price_per_kg',
@@ -78,6 +79,14 @@ class Product extends Model
                     ->where('expires_at', '>', now());
             });
         }], 'qty_kg');
+    }
+
+    /**
+     * URL foto produk, atau null bila belum ada foto (tampilan memakai ikon cadangan).
+     */
+    public function imageUrl(): ?string
+    {
+        return $this->image_path ? asset($this->image_path) : null;
     }
 
     /**

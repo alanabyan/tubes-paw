@@ -1,10 +1,10 @@
 @props(['title' => null, 'bleed' => false])
 
 @php
-    // Menu publik. Route yang belum dibuat tampil sebagai "segera".
+    // Menu publik (Figma: "Biji kopi", "Cek pesanan", lalu tombol keranjang), ditambah "Beranda".
     $menu = [
-        ['label' => 'Katalog', 'route' => 'catalog.index'],
-        ['label' => 'Keranjang', 'route' => 'cart.index'],
+        ['label' => 'Beranda', 'route' => 'home'],
+        ['label' => 'Biji kopi', 'route' => 'catalog.index'],
         ['label' => 'Cek pesanan', 'route' => 'orders.track'],
     ];
     $cartCount = app(App\Services\Cart::class)->count();
@@ -12,33 +12,31 @@
 @endphp
 
 {{--
-    Layout publik. $bleed = true untuk halaman yang mengatur lebar sendiri (katalog, detail produk);
+    Layout publik. $bleed = true untuk halaman yang mengatur lebar sendiri (beranda, katalog, detail produk);
     halaman lain (keranjang, checkout, pesanan) tetap berada di kolom 72rem seperti sebelumnya.
 --}}
 <x-layouts.base :title="$title" site class="flex flex-col">
     <a class="skip" href="#isi">Langsung ke isi</a>
 
-    <header class="site-nav">
-        <div class="site-container">
-            <div class="site-nav__pill">
-                <a href="{{ route('catalog.index') }}" class="site-nav__brand">Fakoe Kopi</a>
+    <header @class(['site-nav', 'site-nav--plain' => request()->routeIs('home')])>
+        <div class="site-container site-nav__bar">
+            <x-site.logo />
 
-                <nav aria-label="Menu utama" class="site-nav__links">
-                    @foreach ($menu as $item)
-                        @if (Route::has($item['route']))
-                            <a
-                                href="{{ route($item['route']) }}"
-                                class="site-nav__link"
-                                @if (request()->routeIs($item['route'])) aria-current="page" @endif
-                            >{{ $item['label'] }}@if ($item['route'] === 'cart.index' && $cartCount > 0)
-                                <span class="site-nav__count" aria-label="{{ $cartCount }} produk di keranjang" data-cart-count>{{ $cartCount }}</span>
-                            @endif</a>
-                        @else
-                            <span class="site-nav__link" aria-disabled="true" title="Segera hadir">{{ $item['label'] }}</span>
-                        @endif
-                    @endforeach
-                </nav>
-            </div>
+            <nav aria-label="Menu utama" class="site-nav__links">
+                @foreach ($menu as $item)
+                    <a
+                        href="{{ route($item['route']) }}"
+                        class="site-nav__link"
+                        @if (request()->routeIs($item['route'])) aria-current="page" @endif
+                    >{{ $item['label'] }}</a>
+                @endforeach
+
+                <a
+                    href="{{ route('cart.index') }}"
+                    class="btn btn--secondary btn--sm site-nav__cart"
+                    @if (request()->routeIs('cart.index')) aria-current="page" @endif
+                ><span>Keranjang (<span data-cart-count>{{ $cartCount }}</span>)<span class="visually-hidden"> produk</span></span></a>
+            </nav>
         </div>
     </header>
 
@@ -52,32 +50,42 @@
         {{ $slot }}
     </main>
 
-    <footer class="site-footer is-night">
+    <footer class="site-footer">
         <div class="site-container">
-            <div class="site-footer__lead">
-                <div>
-                    <h2 class="t-section">Gudang</h2>
-                    @if ($warehouseAddress)
-                        <address class="site-footer__address">{{ $warehouseAddress }}</address>
-                    @endif
+            <div class="site-footer__top">
+                <div class="site-footer__brand">
+                    <x-site.logo on-dark large />
+                    <p>Member of Jakarta Entrepreneur</p>
                 </div>
 
-                <div class="site-footer__actions">
-                    @if (Route::has('orders.track'))
-                        <a href="{{ route('orders.track') }}" class="btn btn--quiet">Cek pesanan</a>
+                <div class="site-footer__cols">
+                    <div class="site-footer__col">
+                        <h2>Pesan</h2>
+                        <ul>
+                            <li><a href="{{ route('catalog.index') }}">Biji kopi</a></li>
+                            <li><a href="{{ route('orders.track') }}">Cek pesanan</a></li>
+                            <li><a href="{{ route('cart.index') }}">Keranjang</a></li>
+                        </ul>
+                    </div>
+
+                    @if ($warehouseAddress)
+                        <div class="site-footer__col">
+                            <h2>Gudang</h2>
+                            <address>{{ $warehouseAddress }}</address>
+                        </div>
                     @endif
-                    <ul class="site-footer__links" aria-label="Tautan halaman">
-                        @foreach ($menu as $item)
-                            @if (Route::has($item['route']))
-                                <li><a href="{{ route($item['route']) }}" class="text-link">{{ $item['label'] }}</a></li>
-                            @endif
-                        @endforeach
-                    </ul>
+
+                    <div class="site-footer__col">
+                        <h2>Staf</h2>
+                        <ul>
+                            <li><a href="{{ route('login') }}">Masuk staf</a></li>
+                        </ul>
+                    </div>
                 </div>
             </div>
 
             <div class="site-footer__base">
-                <p><span class="site-footer__brand">Fakoe Kopi</span><br>Biji kopi Nusantara untuk pembelian partai (min. 50 kg per produk).</p>
+                <p>&copy; Fakoe Kopi. Foto produk adalah ilustrasi.</p>
                 @hasstack('photo-credits')
                     <p class="site-footer__credits">Foto: @stack('photo-credits')</p>
                 @endif

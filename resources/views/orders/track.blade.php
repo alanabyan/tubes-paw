@@ -2,7 +2,7 @@
     <div class="mx-auto flex w-full max-w-md flex-col gap-6">
         <div class="flex flex-col gap-1">
             <h1 class="text-3xl font-semibold tracking-tight text-kopi-950">Cek pesanan</h1>
-            <p class="text-stone-500">Masukkan kode pesanan dan no. HP atau email yang dipakai saat checkout.</p>
+            <p class="text-stone-600">Masukkan kode pesanan dan no. HP atau email yang dipakai saat checkout.</p>
         </div>
 
         <form method="POST" action="{{ route('orders.track.store') }}" class="flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-kopi-100">

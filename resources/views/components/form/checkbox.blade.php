@@ -12,7 +12,7 @@
     <span class="flex flex-col">
         <span class="text-sm font-medium text-stone-700">{{ $label }}</span>
         @if ($hint)
-            <span class="text-xs text-stone-500">{{ $hint }}</span>
+            <span class="text-xs text-stone-600">{{ $hint }}</span>
         @endif
     </span>
 </label>
