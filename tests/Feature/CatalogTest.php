@@ -152,6 +152,20 @@ class CatalogTest extends TestCase
         $this->assertSame(1, substr_count($response->getContent(), 'data-preview="'));
     }
 
+    public function test_price_row_add_button_puts_the_minimum_order_in_the_cart(): void
+    {
+        $product = Product::factory()->create(['min_order_kg' => 50, 'stock_kg' => 500]);
+        Product::factory()->create(['name' => 'Kopi Habis', 'stock_kg' => 0]);
+
+        $response = $this->get(route('catalog.index'))
+            ->assertSee('action="'.route('cart.store').'"', false)
+            ->assertSee('name="product_id" value="'.$product->id.'"', false)
+            ->assertSee('name="qty_kg" value="50"', false);
+
+        // Produk yang stoknya habis tidak punya tombol Tambah.
+        $this->assertSame(1, substr_count($response->getContent(), 'name="product_id"'));
+    }
+
     private function reserve(Product $product, int $qtyKg, OrderStatus $status, $expiresAt): void
     {
         OrderItem::factory()

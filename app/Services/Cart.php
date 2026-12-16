@@ -16,6 +16,11 @@ class Cart
 {
     private const SESSION_KEY = 'cart';
 
+    /**
+     * Langkah tombol − dan + di panel keranjang (desain Figma P2).
+     */
+    public const STEP_KG = 10;
+
     public function __construct(private Session $session) {}
 
     /**

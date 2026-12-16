@@ -26,6 +26,7 @@
                         <span>Stok tersedia</span>
                         <span>Minimal order</span>
                         <span>Harga per kg</span>
+                        <span></span>
                     </div>
 
                     <ol class="price-list" data-row-preview>

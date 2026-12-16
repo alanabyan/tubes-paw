@@ -215,4 +215,18 @@ class CartTest extends TestCase
             ->assertSee("Stok {$product->name} yang tersedia tinggal 100 kg.")
             ->assertSee('Perbaiki jumlah produk yang ditandai sebelum checkout.');
     }
+
+    public function test_cart_page_has_ten_kg_stepper_buttons_and_product_photo(): void
+    {
+        $product = Product::factory()->create(['min_order_kg' => 50, 'stock_kg' => 500, 'image_path' => 'images/produk/gayo.png']);
+
+        $this->withSession(['cart' => [$product->id => 60]])
+            ->get(route('cart.index'))
+            ->assertOk()
+            ->assertSee('data-qty-step="-10"', false)
+            ->assertSee('data-qty-step="10"', false)
+            ->assertSee('data-qty-target="#qty-'.$product->id.'"', false)
+            ->assertSee(asset('images/produk/kecil/gayo.webp'))
+            ->assertSee('Lanjut ke checkout');
+    }
 }

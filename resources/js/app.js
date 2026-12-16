@@ -148,6 +148,8 @@ if (rowPreviewList && window.matchMedia('(hover: hover) and (pointer: fine)').ma
     preview.setAttribute('aria-hidden', 'true');
     document.body.append(preview);
 
+    const PREVIEW_GAP = 16;
+    const wideLayout = window.matchMedia('(min-width: 60.01rem)');
     const target = { x: 0, y: 0 };
     const current = { x: 0, y: 0 };
     let frame = null;
@@ -209,7 +211,22 @@ if (rowPreviewList && window.matchMedia('(hover: hover) and (pointer: fine)').ma
             return;
         }
 
-        target.x = event.clientX;
+        // Foto hanya bergerak di ruang sebelah kiri kolom harga, jadi harga dan tombol Tambah tidak pernah tertutup.
+        // Di layar sempit (harga pindah ke bawah nama) pratinjau tidak dipakai.
+        const stop = row.querySelector('[data-preview-stop]');
+        const rowBox = row.getBoundingClientRect();
+        const half = preview.offsetWidth / 2;
+        const minX = rowBox.left + half;
+        const stopLeft = stop ? (stop.firstElementChild ?? stop).getBoundingClientRect().left : rowBox.right;
+        const maxX = stopLeft - PREVIEW_GAP - half;
+
+        if (!wideLayout.matches || maxX < minX) {
+            hide();
+
+            return;
+        }
+
+        target.x = Math.min(maxX, Math.max(minX, event.clientX));
         target.y = event.clientY;
 
         if (row !== activeRow) {
@@ -455,6 +472,29 @@ if (cart) {
                 save();
             }
         });
+
+        // Tombol − dan + (per 10 kg): mengubah angka di kolom, lalu autosave di atas yang menyimpan.
+        const steppers = form.querySelectorAll('[data-qty-step]');
+        const limits = () => ({ min: Number(input.min), max: input.max === '' ? Infinity : Number(input.max) });
+        const syncSteppers = () => {
+            const { min, max } = limits();
+            const qty = Number(input.value);
+            steppers.forEach((stepper) => {
+                stepper.disabled = Number(stepper.dataset.qtyStep) < 0 ? !(qty > min) : !(qty < max);
+            });
+        };
+
+        steppers.forEach((stepper) => {
+            stepper.hidden = false;
+            stepper.addEventListener('click', () => {
+                const { min, max } = limits();
+                const current = Number.isFinite(Number(input.value)) && input.value !== '' ? Number(input.value) : min;
+                input.value = String(Math.max(min, Math.min(max, current + Number(stepper.dataset.qtyStep))));
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+        });
+        input.addEventListener('input', syncSteppers);
+        syncSteppers();
 
         savers.push(save);
     });

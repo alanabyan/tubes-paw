@@ -1,6 +1,6 @@
 @props(['product'])
 
-{{-- Satu baris di daftar harga katalog. Butuh $product dengan scope withReservedKg(). --}}
+{{-- Satu baris di daftar harga katalog, dengan tombol Tambah. Butuh $product dengan scope withReservedKg(). --}}
 @php($canOrder = $product->canBeOrdered())
 @php($detailUrl = Route::has('catalog.show') ? route('catalog.show', $product) : null)
 
@@ -39,7 +39,21 @@
         </div>
     </dl>
 
-    <p class="price-row__price">
+    <p class="price-row__price" data-preview-stop>
         <x-rupiah :value="$product->price_per_kg" class="figure" /><span class="price-row__unit">/ kg</span>
     </p>
+
+    <div class="price-row__add">
+        @if ($canOrder)
+            {{-- Tambah memasukkan jumlah minimal, lalu pembeli dibawa ke halaman keranjang untuk mengatur jumlahnya. --}}
+            <form method="POST" action="{{ route('cart.store') }}">
+                @csrf
+                <input type="hidden" name="product_id" value="{{ $product->id }}">
+                <input type="hidden" name="qty_kg" value="{{ $product->min_order_kg }}">
+                <button type="submit" class="btn btn--primary btn--sm">
+                    Tambah<span class="visually-hidden"> {{ Illuminate\Support\Number::format($product->min_order_kg, locale: 'id') }} kg {{ $product->name }}</span>
+                </button>
+            </form>
+        @endif
+    </div>
 </li>

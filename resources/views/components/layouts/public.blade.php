@@ -23,13 +23,15 @@
             <x-site.logo />
 
             <nav aria-label="Menu utama" class="site-nav__links">
-                @foreach ($menu as $item)
-                    <a
-                        href="{{ route($item['route']) }}"
-                        class="site-nav__link"
-                        @if (request()->routeIs($item['route'])) aria-current="page" @endif
-                    >{{ $item['label'] }}</a>
-                @endforeach
+                <div class="site-nav__pages">
+                    @foreach ($menu as $item)
+                        <a
+                            href="{{ route($item['route']) }}"
+                            class="site-nav__link"
+                            @if (request()->routeIs($item['route'])) aria-current="page" @endif
+                        >{{ $item['label'] }}</a>
+                    @endforeach
+                </div>
 
                 <a
                     href="{{ route('cart.index') }}"
