@@ -73,6 +73,13 @@ return [
         ],
     ],
 
+    /*
+     * Reverse geocoding titik antar di checkout (OpenStreetMap Nominatim, tanpa API key).
+     */
+    'nominatim' => [
+        'base_url' => env('NOMINATIM_BASE_URL', 'https://nominatim.openstreetmap.org'),
+    ],
+
     'warehouse' => [
         'address' => env('WAREHOUSE_ADDRESS'),
         'lat' => env('WAREHOUSE_LAT'),

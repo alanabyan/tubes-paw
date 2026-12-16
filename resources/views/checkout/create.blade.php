@@ -1,160 +1,179 @@
-<x-layouts.public title="Checkout">
-    <a href="{{ route('cart.index') }}" class="text-sm text-kopi-700 hover:underline">&larr; Kembali ke keranjang</a>
+<x-layouts.public title="Checkout" bleed>
+    @php
+        $pickup = App\Enums\DeliveryType::Pickup->value;
+        $deliveryValue = App\Enums\DeliveryType::Delivery->value;
+        $canDeliver = $vehicleLabel !== null;
+        $selectedType = old('delivery_type', $pickup) === $deliveryValue && $canDeliver ? $deliveryValue : $pickup;
+        $warehouseAddress = config('services.warehouse.address');
+        $payLabel = fn (int $amount): string => 'Bayar '.Illuminate\Support\Number::currency($amount, in: 'IDR', locale: 'id', precision: 0);
+    @endphp
 
-    <div class="flex flex-col gap-1">
-        <h1 class="text-3xl font-semibold tracking-tight text-kopi-950">Checkout</h1>
-        <p class="text-stone-600">Isi data pemesan. Tidak perlu membuat akun.</p>
-    </div>
-
-    @if ($errors->has('cart'))
-        <div class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-100" role="alert">
-            <p class="font-medium">Pesanan belum bisa dibuat:</p>
-            <ul class="mt-1 list-inside list-disc">
-                @foreach ($errors->get('cart') as $message)
-                    <li>{{ $message }}</li>
-                @endforeach
-            </ul>
+    {{-- Checkout (desain Figma P3): data pemesan, cara ambil, pembayaran di kiri; ringkasan dan tombol bayar di kanan. --}}
+    <div class="site-container checkout-page">
+        <div class="checkout-page__head">
+            <a href="{{ route('cart.index') }}" class="back-link">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3 5 8l5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Kembali ke keranjang
+            </a>
+            <h1 class="t-section">Checkout</h1>
+            <p class="muted">Tidak perlu membuat akun.</p>
         </div>
-    @endif
 
-    <form method="POST" action="{{ route('checkout.store') }}" class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-        @csrf
-        <input type="hidden" name="expected_total" value="{{ $total }}" data-expected-total data-subtotal="{{ $total }}">
-
-        <div class="flex flex-col gap-6">
-            <section class="flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-kopi-100">
-                <h2 class="text-lg font-semibold text-kopi-950">Data pemesan</h2>
-
-                <x-form.input name="customer_name" label="Nama lengkap" autocomplete="name" maxlength="100" required />
-                <x-form.input name="phone" label="No. HP (WhatsApp)" type="tel" autocomplete="tel" inputmode="tel" placeholder="081234567890" required
-                    hint="Dipakai untuk cek status pesanan dan dicocokkan saat pengambilan." />
-                <x-form.input name="email" label="Email" type="email" autocomplete="email" maxlength="150" required
-                    hint="Info pembayaran dan status pesanan dikirim ke sini." />
-            </section>
-
-            @php
-                $pickup = App\Enums\DeliveryType::Pickup->value;
-                $deliveryValue = App\Enums\DeliveryType::Delivery->value;
-                $canDeliver = $vehicleLabel !== null;
-                $selectedType = old('delivery_type', $pickup) === $deliveryValue && $canDeliver ? $deliveryValue : $pickup;
-            @endphp
-
-            <fieldset class="flex flex-col gap-3 rounded-2xl bg-white p-5 ring-1 ring-kopi-100" data-delivery-type>
-                <legend class="sr-only">Cara pengambilan</legend>
-                <h2 class="text-lg font-semibold text-kopi-950" aria-hidden="true">Cara pengambilan</h2>
-
-                <label class="flex cursor-pointer gap-3 rounded-xl p-4 ring-1 ring-kopi-300 has-checked:bg-kopi-50 has-checked:ring-2 has-checked:ring-kopi-600">
-                    <input type="radio" name="delivery_type" value="{{ $pickup }}" @checked($selectedType === $pickup) class="mt-1 accent-kopi-800">
-                    <span class="flex flex-col gap-1">
-                        <span class="font-medium text-kopi-950">{{ App\Enums\DeliveryType::Pickup->label() }}</span>
-                        <span class="text-sm text-stone-600">Tanpa ongkir. Ambil di gudang setelah admin menandai pesanan siap diambil.</span>
-                        @if (config('services.warehouse.address'))
-                            <span class="text-sm text-stone-600">Gudang: {{ config('services.warehouse.address') }}</span>
-                        @endif
-                    </span>
-                </label>
-
-                @if ($canDeliver)
-                    <label class="flex cursor-pointer gap-3 rounded-xl p-4 ring-1 ring-kopi-300 has-checked:bg-kopi-50 has-checked:ring-2 has-checked:ring-kopi-600">
-                        <input type="radio" name="delivery_type" value="{{ $deliveryValue }}" @checked($selectedType === $deliveryValue) class="mt-1 accent-kopi-800">
-                        <span class="flex flex-col gap-1">
-                            <span class="font-medium text-kopi-950">{{ App\Enums\DeliveryType::Delivery->label() }}</span>
-                            <span class="text-sm text-stone-600">Ongkir dihitung dari titik di peta. Total <x-kg :value="$totalKg" />, kendaraan: {{ $vehicleLabel }}.</span>
-                        </span>
-                    </label>
-                @else
-                    <label class="flex cursor-not-allowed gap-3 rounded-xl p-4 text-stone-400 ring-1 ring-stone-200" aria-disabled="true">
-                        <input type="radio" name="delivery_type" value="{{ $deliveryValue }}" disabled class="mt-1">
-                        <span class="flex flex-col gap-1">
-                            <span class="font-medium">{{ App\Enums\DeliveryType::Delivery->label() }} (tidak tersedia)</span>
-                            <span class="text-sm">Total <x-kg :value="$totalKg" /> melebihi muatan kendaraan Lalamove terbesar (<x-kg :value="$maxDeliveryKg" />).</span>
-                        </span>
-                    </label>
-                @endif
-
-                @error('delivery_type')
-                    <p class="text-sm text-red-600">{{ $message }}</p>
-                @enderror
-            </fieldset>
-
-            @if ($canDeliver)
-                <section
-                    @class(['flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-kopi-100', 'hidden' => $selectedType !== $deliveryValue])
-                    data-delivery-panel
-                    data-quote-url="{{ route('checkout.quote') }}"
-                    data-warehouse-lat="{{ config('services.warehouse.lat') }}"
-                    data-warehouse-lng="{{ config('services.warehouse.lng') }}"
-                    aria-labelledby="delivery-heading"
-                >
-                    <div class="flex flex-col gap-1">
-                        <h2 id="delivery-heading" class="text-lg font-semibold text-kopi-950">Alamat antar</h2>
-                        <p class="text-sm text-stone-600">Klik peta atau geser penanda ke lokasi tujuan. Ongkir dihitung otomatis.</p>
-                    </div>
-
-                    <div class="relative">
-                        <div class="h-80 w-full overflow-hidden rounded-xl bg-kopi-100 ring-1 ring-kopi-200" data-delivery-map role="application" aria-label="Peta untuk memilih titik antar"></div>
-                        <button type="button" class="absolute right-3 bottom-3 z-[500] rounded-lg bg-white px-3 py-1.5 text-xs font-medium text-kopi-900 shadow ring-1 ring-kopi-200 hover:bg-kopi-50" data-locate-me>
-                            Gunakan lokasi saya
-                        </button>
-                    </div>
-
-                    <input type="hidden" name="dropoff_lat" value="{{ old('dropoff_lat') }}" data-dropoff-lat>
-                    <input type="hidden" name="dropoff_lng" value="{{ old('dropoff_lng') }}" data-dropoff-lng>
-
-                    <x-form.textarea name="dropoff_address" label="Alamat lengkap" maxlength="500" rows="3"
-                        placeholder="Nama jalan, nomor, RT/RW, kelurahan, kecamatan, kota, patokan"
-                        hint="Ditulis untuk kurir. Titik di peta tetap dipakai untuk menghitung ongkir." data-dropoff-address />
-
-                    <p class="rounded-lg px-3 py-2 text-sm" data-quote-status aria-live="polite"></p>
-
-                    @foreach (['delivery', 'dropoff_lat', 'dropoff_lng'] as $field)
-                        @error($field)
-                            <p class="text-sm text-red-600" role="alert">{{ $message }}</p>
-                        @enderror
+        @if ($errors->has('cart'))
+            <div class="alert" role="alert">
+                <p><strong>Pesanan belum bisa dibuat:</strong></p>
+                <ul class="checkout-page__errors">
+                    @foreach ($errors->get('cart') as $message)
+                        <li>{{ $message }}</li>
                     @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('checkout.store') }}" class="checkout-page__grid">
+            @csrf
+            <input type="hidden" name="expected_total" value="{{ $total }}" data-expected-total data-subtotal="{{ $total }}">
+
+            <div class="checkout-page__main">
+                <section class="checkout-card" aria-labelledby="pemesan-heading">
+                    <h2 id="pemesan-heading" class="checkout-card__title">Data pemesan</h2>
+
+                    <div class="checkout-card__row">
+                        <x-site.field name="customer_name" label="Nama lengkap" placeholder="Contoh: Rina" autocomplete="name" maxlength="100" required />
+                        <x-site.field name="phone" label="Nomor WhatsApp" type="tel" placeholder="0812 3456 7890" autocomplete="tel" inputmode="tel" required
+                            hint="Dipakai untuk cek status pesanan dan dicocokkan saat pengambilan." />
+                    </div>
+                    <x-site.field name="email" label="Email" type="email" placeholder="nama@email.com" autocomplete="email" maxlength="150" required
+                        hint="Info pembayaran dan status pesanan dikirim ke sini." />
                 </section>
-            @endif
 
-            <x-bank-picker :banks="$banks" />
-        </div>
+                <section class="checkout-card" aria-labelledby="ambil-heading">
+                    <h2 id="ambil-heading" class="checkout-card__title">Cara ambil pesanan</h2>
 
-        <aside class="flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-kopi-100 lg:sticky lg:top-20">
-            <h2 class="text-lg font-semibold text-kopi-950">Ringkasan pesanan</h2>
+                    <fieldset class="option-grid" data-delivery-type>
+                        <legend class="visually-hidden">Cara ambil pesanan</legend>
 
-            <ul class="flex flex-col gap-3 text-sm">
-                @foreach ($lines as $line)
-                    <li class="flex justify-between gap-4">
-                        <span>
-                            <span class="font-medium text-kopi-950">{{ $line['product']->name }}</span><br>
-                            <span class="text-stone-600"><x-kg :value="$line['qty_kg']" /> × <x-rupiah :value="$line['product']->price_per_kg" /></span>
-                        </span>
-                        <span class="shrink-0 tabular-nums"><x-rupiah :value="$line['subtotal']" /></span>
-                    </li>
-                @endforeach
-            </ul>
+                        <label class="option option--icon">
+                            <input type="radio" name="delivery_type" value="{{ $pickup }}" @checked($selectedType === $pickup) class="option__radio">
+                            <img src="{{ asset('images/brand/icon-store.svg') }}" width="28" height="28" alt="" class="option__icon">
+                            <span class="option__text">
+                                <span class="option__title">Ambil di gudang</span>
+                                <span class="option__meta">Gratis, ambil setelah pesanan ditandai siap</span>
+                            </span>
+                        </label>
 
-            <dl class="flex flex-col gap-2 border-t border-kopi-100 pt-4 text-sm">
-                <div class="flex justify-between">
-                    <dt class="text-stone-600">Subtotal</dt>
-                    <dd class="tabular-nums"><x-rupiah :value="$total" /></dd>
-                </div>
-                <div class="flex justify-between">
-                    <dt class="text-stone-600">Ongkir</dt>
-                    <dd class="tabular-nums" data-fee-output><x-rupiah :value="0" /></dd>
-                </div>
-                <div class="flex items-baseline justify-between border-t border-kopi-100 pt-2">
-                    <dt class="font-medium text-kopi-950">Total</dt>
-                    <dd class="text-xl font-semibold text-kopi-900 tabular-nums" data-total-output><x-rupiah :value="$total" /></dd>
-                </div>
-            </dl>
+                        @if ($canDeliver)
+                            <label class="option option--icon">
+                                <input type="radio" name="delivery_type" value="{{ $deliveryValue }}" @checked($selectedType === $deliveryValue) class="option__radio">
+                                <img src="{{ asset('images/brand/icon-truck.svg') }}" width="28" height="28" alt="" class="option__icon">
+                                <span class="option__text">
+                                    <span class="option__title">Diantar Lalamove</span>
+                                    <span class="option__meta">Ongkir dari titik di peta, {{ $vehicleLabel }} untuk <x-kg :value="$totalKg" /></span>
+                                </span>
+                            </label>
+                        @else
+                            <label class="option option--icon option--disabled" aria-disabled="true">
+                                <input type="radio" name="delivery_type" value="{{ $deliveryValue }}" disabled class="option__radio">
+                                <img src="{{ asset('images/brand/icon-truck.svg') }}" width="28" height="28" alt="" class="option__icon">
+                                <span class="option__text">
+                                    <span class="option__title">Diantar (tidak tersedia)</span>
+                                    <span class="option__meta">Total <x-kg :value="$totalKg" /> melebihi muatan kendaraan Lalamove terbesar (<x-kg :value="$maxDeliveryKg" />).</span>
+                                </span>
+                            </label>
+                        @endif
+                    </fieldset>
 
-            <button type="submit" class="rounded-lg bg-kopi-800 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-kopi-900 disabled:cursor-not-allowed disabled:bg-stone-300" data-checkout-submit>
-                Buat pesanan
-            </button>
+                    @if ($warehouseAddress)
+                        <p class="checkout-card__note">Alamat gudang: {{ $warehouseAddress }}</p>
+                    @endif
 
-            <p class="text-xs text-stone-600">
-                Setelah pesanan dibuat, stok disisihkan untuk Anda dan Anda punya waktu {{ App\Models\Order::PAYMENT_WINDOW_HOURS }} jam untuk membayar lewat Virtual Account. Lewat dari itu pesanan otomatis batal.
-            </p>
-        </aside>
-    </form>
+                    @error('delivery_type')
+                        <p class="field__error" role="alert">{{ $message }}</p>
+                    @enderror
+
+                    @if ($canDeliver)
+                        <div
+                            @class(['checkout-delivery', 'hidden' => $selectedType !== $deliveryValue])
+                            data-delivery-panel
+                            data-quote-url="{{ route('checkout.quote') }}"
+                            data-address-url="{{ route('checkout.address') }}"
+                            data-warehouse-lat="{{ config('services.warehouse.lat') }}"
+                            data-warehouse-lng="{{ config('services.warehouse.lng') }}"
+                        >
+                            <x-site.field name="dropoff_address" label="Alamat lengkap" maxlength="500"
+                                placeholder="Nama jalan, kelurahan, kecamatan, kota" data-dropoff-address
+                                hint="Terisi otomatis saat kamu menandai titik di peta. Periksa lagi dan ubah bila kurang tepat." />
+
+                            <div class="checkout-card__row">
+                                <x-site.field name="dropoff_building" label="Blok / gedung (opsional)" maxlength="100" placeholder="Contoh: Blok B / Menara A" />
+                                <x-site.field name="dropoff_unit" label="Nomor rumah / unit (opsional)" maxlength="50" placeholder="Contoh: No. 12 / Unit 08" />
+                            </div>
+
+                            <div class="field">
+                                <p class="field__label" id="titik-label">Titik pengantaran</p>
+                                <div class="checkout-map" data-delivery-map role="application" aria-labelledby="titik-label"></div>
+                                <div class="checkout-map__bar">
+                                    <p class="field__hint">Klik peta atau geser penanda ke lokasi tujuan agar kurir mudah menemukanmu. Ongkir dihitung otomatis.</p>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-locate-me>Gunakan lokasi saya</button>
+                                </div>
+                                <p class="quote-status" data-quote-status aria-live="polite"></p>
+                            </div>
+
+                            <input type="hidden" name="dropoff_lat" value="{{ old('dropoff_lat') }}" data-dropoff-lat>
+                            <input type="hidden" name="dropoff_lng" value="{{ old('dropoff_lng') }}" data-dropoff-lng>
+
+                            <x-site.field name="dropoff_note" label="Catatan untuk kurir (opsional)" maxlength="200" placeholder="Contoh: Pagar hitam, hubungi saya saat sudah sampai" />
+
+                            @foreach (['delivery', 'dropoff_lat', 'dropoff_lng'] as $field)
+                                @error($field)
+                                    <p class="field__error" role="alert">{{ $message }}</p>
+                                @enderror
+                            @endforeach
+                        </div>
+                    @endif
+                </section>
+
+                <section class="checkout-card">
+                    <x-bank-picker :banks="$banks" />
+                </section>
+            </div>
+
+            <aside class="checkout-summary" aria-labelledby="ringkasan-heading">
+                <h2 id="ringkasan-heading" class="checkout-card__title">Ringkasan pesanan</h2>
+
+                <ul class="checkout-summary__lines" role="list">
+                    @foreach ($lines as $line)
+                        <li>
+                            <span>
+                                {{ $line['product']->name }}
+                                <span class="checkout-summary__qty"><x-kg :value="$line['qty_kg']" /> × <x-rupiah :value="$line['product']->price_per_kg" /></span>
+                            </span>
+                            <span class="figure"><x-rupiah :value="$line['subtotal']" /></span>
+                        </li>
+                    @endforeach
+                </ul>
+
+                <dl class="checkout-summary__sums">
+                    <div>
+                        <dt>Subtotal</dt>
+                        <dd class="figure"><x-rupiah :value="$total" /></dd>
+                    </div>
+                    <div>
+                        <dt>Ongkir</dt>
+                        <dd class="figure" data-fee-output><x-rupiah :value="0" /></dd>
+                    </div>
+                    <div class="checkout-summary__total">
+                        <dt>Total</dt>
+                        <dd class="figure" data-total-output><x-rupiah :value="$total" /></dd>
+                    </div>
+                </dl>
+
+                <button type="submit" class="btn btn--primary btn--block" data-checkout-submit data-pay-prefix="Bayar">{{ $payLabel($total) }}</button>
+
+                <p class="checkout-summary__note">
+                    Nomor Virtual Account muncul setelah kamu menekan tombol bayar. Stok disisihkan untukmu selama {{ App\Models\Order::PAYMENT_WINDOW_HOURS }} jam; lewat dari itu pesanan otomatis batal.
+                </p>
+            </aside>
+        </form>
+    </div>
 </x-layouts.public>

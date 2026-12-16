@@ -1,20 +1,20 @@
-@props(['banks'])
+@props(['banks', 'title' => 'Pembayaran'])
 
-{{-- Pilihan bank Virtual Account; dipakai di checkout dan halaman pesanan. --}}
-<fieldset {{ $attributes->class('flex flex-col gap-3 rounded-2xl bg-white p-5 ring-1 ring-kopi-100') }}>
-    <legend class="sr-only">Bayar lewat Virtual Account</legend>
-    <h2 class="text-lg font-semibold text-kopi-950" aria-hidden="true">Bayar lewat Virtual Account</h2>
+{{-- Pilihan bank Virtual Account (desain Figma P3: kartu pilihan); dipakai di checkout dan halaman pesanan. --}}
+<fieldset {{ $attributes->class('pay-picker') }}>
+    <legend class="pay-picker__title">{{ $title }}</legend>
+    <p class="pay-picker__intro">Bayar lewat Virtual Account. Pilih bank yang kamu pakai:</p>
 
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div class="option-grid option-grid--banks">
         @foreach ($banks as $bank)
-            <label class="flex cursor-pointer items-center justify-center gap-2 rounded-xl p-3 text-sm font-medium text-kopi-950 ring-1 ring-kopi-300 has-checked:bg-kopi-50 has-checked:ring-2 has-checked:ring-kopi-600">
-                <input type="radio" name="bank" value="{{ $bank->value }}" required @checked(old('bank') === $bank->value) class="accent-kopi-800">
-                {{ $bank->label() }}
+            <label class="option">
+                <input type="radio" name="bank" value="{{ $bank->value }}" required @checked(old('bank') === $bank->value) class="option__radio">
+                <span class="option__title">{{ $bank->label() }}</span>
             </label>
         @endforeach
     </div>
 
     @error('bank')
-        <p class="text-sm text-red-600" role="alert">{{ $message }}</p>
+        <p class="field__error" role="alert">{{ $message }}</p>
     @enderror
 </fieldset>

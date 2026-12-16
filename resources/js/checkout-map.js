@@ -45,22 +45,24 @@ let marker = null;
 let quoteTimer = null;
 let quoteRequest = null;
 let hasValidQuote = false;
+let addressRequest = null;
+// Alamat terakhir yang diisi dari peta. Kolom hanya ditimpa bila isinya masih
+// kosong atau masih sama dengan isian otomatis ini, supaya ketikan pelanggan aman.
+let autoFilledAddress = null;
+const addressPlaceholder = addressInput.placeholder;
 
 const isDelivery = () => form.querySelector('input[name="delivery_type"]:checked')?.value === 'delivery';
 
 function setStatus(message, tone) {
     statusOutput.textContent = message;
-    statusOutput.className = 'rounded-lg px-3 py-2 text-sm ' + {
-        info: 'bg-kopi-50 text-kopi-900',
-        success: 'bg-emerald-50 text-emerald-800',
-        error: 'bg-red-50 text-red-700',
-    }[tone];
+    statusOutput.className = `quote-status quote-status--${tone}`;
 }
 
 function showTotals(fee) {
     feeOutput.textContent = rupiah.format(fee);
     totalOutput.textContent = rupiah.format(subtotal + fee);
     expectedTotal.value = String(subtotal + fee);
+    submitButton.textContent = `${submitButton.dataset.payPrefix ?? 'Bayar'} ${rupiah.format(subtotal + fee)}`;
 }
 
 function refreshSubmit() {
@@ -111,7 +113,49 @@ function setPoint(latlng, { pan = true } = {}) {
     setStatus('Menghitung ongkir…', 'info');
 
     clearTimeout(quoteTimer);
-    quoteTimer = setTimeout(requestQuote, 400);
+    quoteTimer = setTimeout(() => {
+        requestAddress();
+        requestQuote();
+    }, 400);
+}
+
+const canAutoFillAddress = () => addressInput.value.trim() === '' || addressInput.value === autoFilledAddress;
+
+async function requestAddress() {
+    addressRequest?.abort();
+
+    if (!canAutoFillAddress()) {
+        return;
+    }
+
+    addressRequest = new AbortController();
+    addressInput.placeholder = 'Mencari alamat dari titik peta…';
+
+    try {
+        const response = await fetch(panel.dataset.addressUrl, {
+            method: 'POST',
+            signal: addressRequest.signal,
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken },
+            body: JSON.stringify({ dropoff_lat: latInput.value, dropoff_lng: lngInput.value }),
+        });
+        const data = await response.json().catch(() => ({}));
+
+        // Pelanggan bisa mulai mengetik selagi menunggu; jangan timpa ketikannya.
+        if (!canAutoFillAddress()) {
+            return;
+        }
+
+        // Alamat otomatis dari titik sebelumnya sudah tidak cocok; kosongkan saja.
+        const address = response.ok && typeof data.address === 'string' ? data.address.slice(0, 500) : '';
+        addressInput.value = address;
+        autoFilledAddress = address || null;
+    } catch (error) {
+        if (error.name === 'AbortError') {
+            return;
+        }
+    } finally {
+        addressInput.placeholder = addressPlaceholder;
+    }
 }
 
 async function requestQuote() {
@@ -142,7 +186,7 @@ async function requestQuote() {
 
         hasValidQuote = true;
         showTotals(data.fee);
-        setStatus(`Ongkir ${rupiah.format(data.fee)} · ${data.vehicle}`, 'success');
+        setStatus(`Ongkir ${rupiah.format(data.fee)}, ${data.vehicle}`, 'success');
     } catch (error) {
         if (error.name === 'AbortError') {
             return;

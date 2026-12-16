@@ -12,6 +12,7 @@ use App\Http\Requests\DeliveryQuoteRequest;
 use App\Services\Cart;
 use App\Services\DeliveryVehicle;
 use App\Services\OrderAccess;
+use App\Services\ReverseGeocoder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
@@ -47,6 +48,23 @@ class CheckoutController extends Controller
             'maxDeliveryKg' => DeliveryVehicle::maxKg(),
             'banks' => VirtualAccountBank::cases(),
         ]);
+    }
+
+    /**
+     * Alamat untuk titik di peta, supaya kolom alamat lengkap terisi otomatis.
+     */
+    public function address(DeliveryQuoteRequest $request, ReverseGeocoder $reverseGeocoder): JsonResponse
+    {
+        $address = $reverseGeocoder->address(
+            (float) $request->input('dropoff_lat'),
+            (float) $request->input('dropoff_lng'),
+        );
+
+        if ($address === null) {
+            return response()->json(['message' => 'Alamat untuk titik ini belum bisa ditemukan. Isi alamat secara manual.'], 502);
+        }
+
+        return response()->json(['address' => $address]);
     }
 
     /**

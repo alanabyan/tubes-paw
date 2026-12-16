@@ -6,6 +6,7 @@ use App\Actions\PlaceOrder;
 use App\Enums\DeliveryStatus;
 use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
+use App\Http\Requests\CheckoutRequest;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -371,6 +372,45 @@ class CheckoutTest extends TestCase
         }
 
         $this->post(route('checkout.store'), $this->validPayload())->assertTooManyRequests();
+    }
+
+    public function test_checkout_page_shows_pay_button_with_total_and_optional_address_fields(): void
+    {
+        $product = Product::factory()->create(['price_per_kg' => 100000, 'stock_kg' => 500, 'min_order_kg' => 50]);
+
+        $this->withSession(['cart' => [$product->id => 150]])
+            ->get(route('checkout.create'))
+            ->assertOk()
+            ->assertSeeText('Bayar Rp 15.000.000')
+            ->assertSee('name="dropoff_building"', false)
+            ->assertSee('name="dropoff_unit"', false)
+            ->assertSee('name="dropoff_note"', false);
+    }
+
+    public function test_building_unit_and_courier_note_are_joined_into_the_delivery_address(): void
+    {
+        $product = Product::factory()->create(['price_per_kg' => 100000, 'stock_kg' => 500, 'min_order_kg' => 50]);
+
+        $this->withSession(['cart' => [$product->id => 150]])
+            ->post(route('checkout.store'), $this->deliveryPayload([
+                'expected_total' => 15077600,
+                'dropoff_building' => 'Blok B',
+                'dropoff_unit' => 'No. 12',
+                'dropoff_note' => 'Pagar hitam',
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(
+            'Jl. Merdeka Utara No. 1, Gambir, Jakarta Pusat, Blok B, No. 12. Catatan: Pagar hitam',
+            Order::sole()->delivery->dropoff_address,
+        );
+    }
+
+    public function test_compose_address_skips_empty_parts(): void
+    {
+        $this->assertSame('Jl. A 1', CheckoutRequest::composeAddress('Jl. A 1'));
+        $this->assertSame('Jl. A 1, Unit 8', CheckoutRequest::composeAddress('Jl. A 1', '', 'Unit 8'));
+        $this->assertSame('Jl. A 1. Catatan: telepon dulu', CheckoutRequest::composeAddress('Jl. A 1', note: 'telepon dulu'));
     }
 
     /**

@@ -31,7 +31,38 @@ class CheckoutRequest extends FormRequest
             'phone' => self::normalizePhone((string) $this->input('phone')),
             'email' => mb_strtolower(trim((string) $this->input('email'))),
             'dropoff_address' => trim((string) $this->input('dropoff_address')),
+            'dropoff_building' => trim((string) $this->input('dropoff_building')),
+            'dropoff_unit' => trim((string) $this->input('dropoff_unit')),
+            'dropoff_note' => trim((string) $this->input('dropoff_note')),
         ]);
+    }
+
+    /**
+     * Blok/gedung, nomor rumah/unit, dan catatan kurir (kolom opsional di desain Figma P3)
+     * digabung ke alamat antar, jadi admin dan kurir Lalamove membaca satu alamat lengkap.
+     */
+    protected function passedValidation(): void
+    {
+        if (! $this->wantsDelivery()) {
+            return;
+        }
+
+        $this->merge(['dropoff_address' => self::composeAddress(
+            $this->string('dropoff_address')->value(),
+            $this->string('dropoff_building')->value(),
+            $this->string('dropoff_unit')->value(),
+            $this->string('dropoff_note')->value(),
+        )]);
+    }
+
+    /**
+     * Contoh: "Jl. Merdeka 1, Gambir, Blok B, No. 12. Catatan: pagar hitam".
+     */
+    public static function composeAddress(string $address, string $building = '', string $unit = '', string $note = ''): string
+    {
+        $composed = implode(', ', array_filter([$address, $building, $unit], fn (string $part): bool => $part !== ''));
+
+        return $note === '' ? $composed : $composed.'. Catatan: '.$note;
     }
 
     /**
@@ -58,6 +89,9 @@ class CheckoutRequest extends FormRequest
             'dropoff_address' => ['exclude_unless:delivery_type,delivery', 'required', 'string', 'min:10', 'max:500'],
             'dropoff_lat' => ['exclude_unless:delivery_type,delivery', 'required', 'numeric', 'between:-11,6'],
             'dropoff_lng' => ['exclude_unless:delivery_type,delivery', 'required', 'numeric', 'between:95,141'],
+            'dropoff_building' => ['exclude_unless:delivery_type,delivery', 'nullable', 'string', 'max:100'],
+            'dropoff_unit' => ['exclude_unless:delivery_type,delivery', 'nullable', 'string', 'max:50'],
+            'dropoff_note' => ['exclude_unless:delivery_type,delivery', 'nullable', 'string', 'max:200'],
             'bank' => ['required', Rule::enum(VirtualAccountBank::class)],
             'expected_total' => ['required', 'integer', 'min:0'],
         ];
@@ -77,6 +111,9 @@ class CheckoutRequest extends FormRequest
             'dropoff_address' => 'alamat antar',
             'dropoff_lat' => 'titik lokasi',
             'dropoff_lng' => 'titik lokasi',
+            'dropoff_building' => 'blok / gedung',
+            'dropoff_unit' => 'nomor rumah / unit',
+            'dropoff_note' => 'catatan untuk kurir',
         ];
     }
 

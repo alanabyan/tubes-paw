@@ -29,6 +29,7 @@ Route::controller(CartController::class)->prefix('keranjang')->name('cart.')->gr
 Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout.create');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout')->name('checkout.store');
 Route::post('/checkout/ongkir', [CheckoutController::class, 'quote'])->middleware('throttle:delivery-quote')->name('checkout.quote');
+Route::post('/checkout/alamat', [CheckoutController::class, 'address'])->middleware('throttle:reverse-geocode')->name('checkout.address');
 
 Route::get('/cek-pesanan', [TrackOrderController::class, 'create'])->name('orders.track');
 Route::post('/cek-pesanan', [TrackOrderController::class, 'store'])->middleware('throttle:order-lookup')->name('orders.track.store');
