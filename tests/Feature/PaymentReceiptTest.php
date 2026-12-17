@@ -55,7 +55,7 @@ class PaymentReceiptTest extends TestCase
 
         $this->withSession(['orders.accessible' => [$paid->code, $pending->code]])
             ->get(route('orders.show', $paid->code))
-            ->assertSee('Download bukti bayar (PDF)')
+            ->assertSee('Unduh bukti bayar (PDF)')
             ->assertSee(route('orders.receipt', $paid->code));
 
         $this->get(route('orders.show', $pending->code))->assertDontSee('data-receipt-download', false);

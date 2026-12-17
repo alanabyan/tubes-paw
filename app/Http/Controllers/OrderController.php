@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\CancelVirtualAccount;
 use App\Actions\CreateVirtualAccount;
 use App\Actions\SyncPaymentStatus;
 use App\Enums\VirtualAccountBank;
@@ -84,5 +85,25 @@ class OrderController extends Controller
         $createVirtualAccount->handle($order, $request->enum('bank', VirtualAccountBank::class));
 
         return redirect()->route('orders.show', $order->code)->with('status', 'Virtual Account berhasil dibuat.');
+    }
+
+    /**
+     * Tutup VA aktif lalu kembali ke halaman pesanan untuk memilih bank lain.
+     */
+    public function changeBank(OrderAccess $access, CancelVirtualAccount $cancelVirtualAccount, string $code): RedirectResponse
+    {
+        if (! $access->allows($code)) {
+            return redirect()->route('orders.track', ['kode' => $code]);
+        }
+
+        $order = Order::query()->where('code', $code)->firstOrFail();
+
+        $cancelledPayment = $cancelVirtualAccount->handle($order);
+
+        $redirect = redirect()->route('orders.show', $order->code);
+
+        return $cancelledPayment
+            ? $redirect->with('status', 'VA '.$cancelledPayment->bank->label().' dibatalkan. Pilih bank lain untuk membuat nomor VA baru.')
+            : $redirect;
     }
 }

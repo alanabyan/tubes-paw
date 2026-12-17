@@ -49,7 +49,7 @@ class OrderStatusPollingTest extends TestCase
             ->assertSee('data-payment-watch', false)
             ->assertSee('data-status-url="'.route('orders.status', $this->order->code).'"', false)
             ->assertSee('data-current-status="pending_payment"', false)
-            ->assertSee('Halaman ini diperbarui otomatis begitu pembayaran diterima.');
+            ->assertSee('Status berubah otomatis setelah pembayaran diterima.');
     }
 
     public function test_paid_order_page_stops_watching(): void

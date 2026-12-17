@@ -63,6 +63,45 @@ class Midtrans
     }
 
     /**
+     * Tutup VA yang belum dibayar sekarang juga (POST /v2/{order_id}/expire).
+     *
+     * Dipakai saat pelanggan mengganti bank: VA lama ditutup supaya tidak ada
+     * dua nomor VA aktif untuk satu pesanan. Endpoint /cancel tidak bisa untuk
+     * VA yang masih pending (sandbox membalas 500), jadi dipakai /expire.
+     * Midtrans menolak bila transaksi sudah lunas, jadi pembayaran yang baru
+     * masuk tidak ikut tertutup.
+     *
+     * @throws MidtransException
+     */
+    public function expireTransaction(string $midtransOrderId): void
+    {
+        $serverKey = (string) config('services.midtrans.server_key');
+
+        if ($serverKey === '') {
+            throw new MidtransException('MIDTRANS_SERVER_KEY belum diisi.');
+        }
+
+        try {
+            $response = Http::withBasicAuth($serverKey, '')
+                ->acceptJson()
+                ->timeout(15)
+                ->post($this->baseUrl().'/v2/'.rawurlencode($midtransOrderId).'/expire');
+        } catch (ConnectionException $exception) {
+            throw new MidtransException('Midtrans tidak bisa dihubungi: '.$exception->getMessage(), previous: $exception);
+        }
+
+        // Midtrans membalas HTTP 200 dengan status_code 407 bila berhasil, dan status_code error di body bila gagal.
+        if ($response->failed() || $response->json('status_code') !== '407' || $response->json('transaction_status') !== 'expire') {
+            throw new MidtransException(sprintf(
+                'Menutup VA Midtrans gagal (HTTP %d, status_code %s): %s',
+                $response->status(),
+                $response->json('status_code', '-'),
+                $response->json('status_message', '-'),
+            ));
+        }
+    }
+
+    /**
      * Buat Virtual Account (POST /v2/charge, payment_type bank_transfer).
      *
      * VA kedaluwarsa tepat di $expiresAt lewat custom_expiry (PRD Aturan 6).

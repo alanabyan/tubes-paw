@@ -165,7 +165,7 @@ class MidtransNotificationTest extends TestCase
         $this->withSession(['orders.accessible' => [$order->code]])
             ->get(route('orders.show', $order->code))
             ->assertOk()
-            ->assertSee('Pembayaran diterima.');
+            ->assertSee('Pembayaran diterima<span class="visually-hidden"> (selesai)</span>', false);
 
         $this->assertSame(OrderStatus::Paid, $order->fresh()->status);
         $this->assertEquals(380, $product->fresh()->stock_kg);

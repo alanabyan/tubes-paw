@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\HandleMidtransNotification;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Delivery;
@@ -87,10 +88,118 @@ class OrderPageTest extends TestCase
             ->assertOk()
             ->assertSee($order->code)
             ->assertSee('Menunggu pembayaran')
-            ->assertSee('Virtual Account BCA')
-            ->assertSee('12345678901')
+            ->assertSee('Nomor virtual account BCA')
+            ->assertSee('1234 5678 901')
+            ->assertSee('data-copy="12345678901"', false)
             ->assertSee('6.000.000')
             ->assertSee('60 kg');
+    }
+
+    public function test_virtual_account_page_shows_bank_specific_steps_and_change_bank_action(): void
+    {
+        $order = $this->pendingOrder();
+        $this->pendingPayment($order, 'bri');
+        Http::fake(['api.sandbox.midtrans.com/*' => Http::response(['status_code' => '201', 'transaction_status' => 'pending'])]);
+
+        $this->withSession(['orders.accessible' => [$order->code]])
+            ->get(route('orders.show', $order->code))
+            ->assertOk()
+            ->assertSeeInOrder(['Selesaikan pembayaran', 'Bayar sebelum', 'Cara bayar', 'Buka BRImo, Internet Banking BRI, atau ATM BRI.', 'Pilih transfer ke BRI Virtual Account.'])
+            ->assertSee('action="'.route('orders.change-bank', $order->code).'"', false)
+            ->assertSee('Cek status pembayaran');
+    }
+
+    public function test_payment_page_shows_flash_message_once_inside_the_cream_band(): void
+    {
+        $order = $this->pendingOrder();
+        $this->pendingPayment($order, 'bca');
+        Http::fake(['api.sandbox.midtrans.com/*' => Http::response(['status_code' => '201', 'transaction_status' => 'pending'])]);
+
+        $html = $this->withSession(['orders.accessible' => [$order->code], 'status' => 'Pesanan berhasil dibuat.'])
+            ->get(route('orders.show', $order->code))
+            ->assertSeeInOrder(['class="pay-page"', 'Pesanan berhasil dibuat.', 'class="pay-card"'], false)
+            ->getContent();
+
+        $this->assertSame(1, substr_count($html, 'Pesanan berhasil dibuat.'));
+    }
+
+    public function test_customer_can_change_bank_which_closes_the_old_virtual_account(): void
+    {
+        config(['services.midtrans.server_key' => 'SB-Mid-server-test']);
+        Http::fake(['api.sandbox.midtrans.com/v2/*/expire' => Http::response(['status_code' => '407', 'status_message' => 'Success, transaction is expired', 'transaction_status' => 'expire'])]);
+        $order = $this->pendingOrder();
+        $payment = $this->pendingPayment($order, 'bca');
+
+        $this->withSession(['orders.accessible' => [$order->code]])
+            ->post(route('orders.change-bank', $order->code))
+            ->assertRedirect(route('orders.show', $order->code))
+            ->assertSessionHas('status', 'VA BCA dibatalkan. Pilih bank lain untuk membuat nomor VA baru.');
+
+        Http::assertSent(fn ($request): bool => $request->method() === 'POST'
+            && $request->url() === 'https://api.sandbox.midtrans.com/v2/'.$payment->midtrans_order_id.'/expire');
+        $this->assertSame(PaymentStatus::Cancelled, $payment->refresh()->status);
+        $this->assertSame(OrderStatus::PendingPayment, $order->refresh()->status);
+
+        $this->withSession(['orders.accessible' => [$order->code]])
+            ->get(route('orders.show', $order->code))
+            ->assertSee('Buat Virtual Account')
+            ->assertSee('name="bank"', false);
+    }
+
+    public function test_expire_notification_for_the_replaced_virtual_account_keeps_the_order_payable(): void
+    {
+        $order = $this->pendingOrder();
+        $payment = $this->pendingPayment($order, 'bca');
+        $payment->update(['status' => PaymentStatus::Cancelled]);
+
+        app(HandleMidtransNotification::class)->handle([
+            'order_id' => $payment->midtrans_order_id,
+            'transaction_status' => 'expire',
+        ]);
+
+        $this->assertSame(PaymentStatus::Cancelled, $payment->refresh()->status);
+        $this->assertSame(OrderStatus::PendingPayment, $order->refresh()->status);
+    }
+
+    public function test_virtual_account_stays_when_midtrans_refuses_to_close_it(): void
+    {
+        config(['services.midtrans.server_key' => 'SB-Mid-server-test']);
+        Http::fake(['api.sandbox.midtrans.com/v2/*/expire' => Http::response(['status_code' => '412', 'status_message' => 'Transaction status cannot be updated.'])]);
+        $order = $this->pendingOrder();
+        $payment = $this->pendingPayment($order, 'bca');
+
+        $this->withSession(['orders.accessible' => [$order->code]])
+            ->post(route('orders.change-bank', $order->code))
+            ->assertSessionHasErrors(['bank' => 'Bank belum bisa diganti. Coba lagi beberapa saat, atau bayar dengan nomor VA ini.']);
+
+        $this->assertSame(PaymentStatus::Pending, $payment->refresh()->status);
+    }
+
+    public function test_bank_cannot_be_changed_when_too_little_time_is_left(): void
+    {
+        Http::fake();
+        $order = $this->pendingOrder(['expires_at' => now()->addMinutes(5)]);
+        $payment = $this->pendingPayment($order, 'bca');
+
+        $this->withSession(['orders.accessible' => [$order->code]])
+            ->post(route('orders.change-bank', $order->code))
+            ->assertSessionHasErrors('bank');
+
+        Http::assertNothingSent();
+        $this->assertSame(PaymentStatus::Pending, $payment->refresh()->status);
+    }
+
+    public function test_unverified_visitor_cannot_change_bank(): void
+    {
+        Http::fake();
+        $order = $this->pendingOrder();
+        $payment = $this->pendingPayment($order, 'bca');
+
+        $this->post(route('orders.change-bank', $order->code))
+            ->assertRedirect(route('orders.track', ['kode' => $order->code]));
+
+        Http::assertNothingSent();
+        $this->assertSame(PaymentStatus::Pending, $payment->refresh()->status);
     }
 
     public function test_order_without_virtual_account_shows_bank_picker(): void
@@ -145,7 +254,48 @@ class OrderPageTest extends TestCase
 
         $this->withSession(['orders.accessible' => [$order->code]])
             ->get(route('orders.show', $order->code))
-            ->assertSee('Pembayaran diterima.');
+            ->assertSee('Sedang dikemas')
+            ->assertSeeInOrder([
+                'Pesanan dibuat', '(selesai)',
+                'Pembayaran diterima', '(selesai)',
+                'Biji kopi sedang dikemas', '(sedang berjalan)',
+                'Diambil di gudang', '(belum)',
+            ]);
+    }
+
+    public function test_delivered_order_shows_every_step_done_with_lalamove_times(): void
+    {
+        $order = Order::factory()->delivery(77600)->create(['status' => OrderStatus::Delivered]);
+        $delivery = Delivery::factory()->for($order)->create(['service_type' => 'VAN', 'lalamove_order_id' => 'LLM-1']);
+        $delivery->trackingLogs()->createMany([
+            ['status' => 'ASSIGNING_DRIVER', 'logged_at' => '2026-12-15 13:30:00', 'raw_payload' => []],
+            ['status' => 'PICKED_UP', 'logged_at' => '2026-12-15 13:40:00', 'raw_payload' => []],
+            ['status' => 'COMPLETED', 'logged_at' => '2026-12-15 14:25:00', 'raw_payload' => []],
+        ]);
+
+        $this->withSession(['orders.accessible' => [$order->code]])
+            ->get(route('orders.show', $order->code))
+            ->assertOk()
+            ->assertSee('class="badge badge--gold"', false)
+            ->assertSeeInOrder([
+                'Biji kopi selesai dikemas', '15 Des, 13.30',
+                'Dibawa kurir', '15 Des, 13.40', 'Lalamove Van',
+                'Selesai', '15 Des, 14.25',
+            ])
+            ->assertDontSee('(sedang berjalan)');
+    }
+
+    public function test_expired_order_shows_message_instead_of_timeline(): void
+    {
+        $order = $this->pendingOrder(['status' => OrderStatus::Expired, 'expires_at' => now()->subHour()]);
+
+        $this->withSession(['orders.accessible' => [$order->code]])
+            ->get(route('orders.show', $order->code))
+            ->assertOk()
+            ->assertSee('class="badge badge--rust"', false)
+            ->assertSee('Batas waktu pembayaran sudah habis')
+            ->assertSee(route('catalog.index'))
+            ->assertDontSee('class="timeline"', false);
     }
 
     public function test_delivery_order_shows_delivery_details(): void
@@ -159,10 +309,10 @@ class OrderPageTest extends TestCase
         $this->withSession(['orders.accessible' => [$order->code]])
             ->get(route('orders.show', $order->code))
             ->assertOk()
-            ->assertSee('Pengiriman')
+            ->assertSee('Alamat antar')
             ->assertSee('Jl. Merdeka Utara No. 1, Jakarta')
             ->assertSee('Van (maks. 600 kg)')
-            ->assertSee('Belum dipesan')
+            ->assertSee('Kurir Lalamove kami pesankan setelah biji kopi selesai dikemas.')
             ->assertSee('77.600');
     }
 
@@ -179,6 +329,15 @@ class OrderPageTest extends TestCase
     /**
      * @param  array<string, mixed>  $attributes
      */
+    private function pendingPayment(Order $order, string $bank): Payment
+    {
+        return Payment::factory()->for($order)->create([
+            'bank' => $bank,
+            'status' => PaymentStatus::Pending,
+            'expires_at' => $order->expires_at,
+        ]);
+    }
+
     private function pendingOrder(array $attributes = []): Order
     {
         return Order::factory()->create([

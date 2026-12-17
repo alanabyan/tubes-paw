@@ -11,6 +11,7 @@ enum PaymentStatus: string
     case Paid = 'paid';
     case Expired = 'expired';
     case Failed = 'failed';
+    case Cancelled = 'cancelled';
 
     /**
      * Label berbahasa Indonesia untuk ditampilkan di antarmuka.
@@ -22,6 +23,7 @@ enum PaymentStatus: string
             self::Paid => 'Lunas',
             self::Expired => 'Kedaluwarsa',
             self::Failed => 'Gagal',
+            self::Cancelled => 'Dibatalkan',
         };
     }
 }

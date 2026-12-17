@@ -37,6 +37,7 @@ Route::get('/pesanan/{code}', [OrderController::class, 'show'])->name('orders.sh
 Route::get('/pesanan/{code}/bukti-bayar', [OrderController::class, 'receipt'])->name('orders.receipt');
 Route::get('/pesanan/{code}/status', [OrderController::class, 'status'])->middleware('throttle:order-status')->name('orders.status');
 Route::post('/pesanan/{code}/bayar', [OrderController::class, 'pay'])->middleware('throttle:checkout')->name('orders.pay');
+Route::post('/pesanan/{code}/ganti-bank', [OrderController::class, 'changeBank'])->middleware('throttle:checkout')->name('orders.change-bank');
 
 // Webhook Midtrans; dikecualikan dari CSRF di bootstrap/app.php, keamanan lewat signature_key.
 Route::post('/midtrans/notification', MidtransNotificationController::class)->name('midtrans.notification');

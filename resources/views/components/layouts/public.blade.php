@@ -1,4 +1,4 @@
-@props(['title' => null, 'bleed' => false])
+@props(['title' => null, 'bleed' => false, 'pageFlash' => false])
 
 @php
     // Menu publik (Figma: "Biji kopi", "Cek pesanan", lalu tombol keranjang), ditambah "Beranda".
@@ -14,6 +14,7 @@
 {{--
     Layout publik. $bleed = true untuk halaman yang mengatur lebar sendiri (beranda, katalog, detail produk);
     halaman lain (keranjang, checkout, pesanan) tetap berada di kolom 72rem seperti sebelumnya.
+    $pageFlash = true bila halaman menampilkan pesan session('status') sendiri di tempat yang pas.
 --}}
 <x-layouts.base :title="$title" site class="flex flex-col">
     <a class="skip" href="#isi">Langsung ke isi</a>
@@ -43,7 +44,7 @@
     </header>
 
     <main id="isi" @class(['site-main', 'site-main--boxed' => ! $bleed])>
-        @if (session('status'))
+        @if (session('status') && ! $pageFlash)
             <div @class(['site-container' => $bleed])>
                 <div class="site-flash" role="status">{{ session('status') }}</div>
             </div>

@@ -77,4 +77,26 @@ class Delivery extends Model
     {
         return $this->hasMany(DeliveryTrackingLog::class);
     }
+
+    /**
+     * Jarak garis lurus dari gudang ke titik antar, dalam km (rumus haversine).
+     *
+     * Null bila koordinat gudang belum diatur.
+     */
+    public function distanceFromWarehouseKm(): ?float
+    {
+        $warehouseLat = config('services.warehouse.lat');
+        $warehouseLng = config('services.warehouse.lng');
+
+        if (! is_numeric($warehouseLat) || ! is_numeric($warehouseLng) || $this->dropoff_lat === null || $this->dropoff_lng === null) {
+            return null;
+        }
+
+        $latDelta = deg2rad((float) $this->dropoff_lat - (float) $warehouseLat);
+        $lngDelta = deg2rad((float) $this->dropoff_lng - (float) $warehouseLng);
+        $a = sin($latDelta / 2) ** 2
+            + cos(deg2rad((float) $warehouseLat)) * cos(deg2rad((float) $this->dropoff_lat)) * sin($lngDelta / 2) ** 2;
+
+        return 6371 * 2 * atan2(sqrt($a), sqrt(1 - $a));
+    }
 }
