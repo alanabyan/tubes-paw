@@ -46,6 +46,30 @@ class OrderController extends Controller
     }
 
     /**
+     * Halaman lacak pengiriman Lalamove (desain Figma P6), hanya setelah kurir dipesan.
+     */
+    public function tracking(OrderAccess $access, string $code): View|RedirectResponse
+    {
+        if (! $access->allows($code)) {
+            return redirect()->route('orders.track', ['kode' => $code]);
+        }
+
+        $order = Order::query()
+            ->where('code', $code)
+            ->with([
+                'items.product',
+                'delivery.trackingLogs' => fn ($query) => $query->latest('logged_at')->latest('id'),
+            ])
+            ->firstOrFail();
+
+        if ($order->delivery?->lalamove_order_id === null) {
+            return redirect()->route('orders.show', $order->code);
+        }
+
+        return view('orders.tracking', ['order' => $order, 'delivery' => $order->delivery]);
+    }
+
+    /**
      * Status pesanan untuk pengecekan otomatis dari halaman pesanan (JavaScript).
      *
      * Status dibaca dari database (diisi webhook Midtrans). Bila webhook belum

@@ -279,7 +279,7 @@ class CourierBookingTest extends TestCase
             ->assertOk()
             ->assertSee('Sedang diantar')
             ->assertSee('Lacak pengiriman')
-            ->assertSee('https://share.sandbox.lalamove.com?ID=1')
+            ->assertSee(route('orders.tracking', $this->order->code))
             ->assertSee('Lalamove Mobil MPV, mencari driver')
             ->assertDontSee('Kurir Lalamove dipesan oleh admin setelah pembayaran diterima.');
     }

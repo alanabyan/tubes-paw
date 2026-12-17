@@ -258,6 +258,11 @@ if (document.querySelector('[data-delivery-panel]')) {
     import('./checkout-map.js');
 }
 
+// Peta lacak pengiriman (Leaflet) hanya di halaman lacak pesanan.
+if (document.querySelector('[data-tracking-map]')) {
+    import('./tracking-map.js');
+}
+
 // Grafik penjualan (Chart.js) hanya dimuat di dashboard owner.
 if (document.querySelector('[data-sales-chart]')) {
     import('./sales-chart.js');

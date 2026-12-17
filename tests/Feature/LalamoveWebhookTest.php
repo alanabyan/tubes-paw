@@ -243,13 +243,13 @@ class LalamoveWebhookTest extends TestCase
         ]);
 
         $this->withSession(['orders.accessible' => [$this->order->code]])
-            ->get(route('orders.show', $this->order->code))
+            ->get(route('orders.tracking', $this->order->code))
             ->assertOk()
-            ->assertSee('Pelacakan kurir')
+            ->assertSee('Perjalanan paketmu')
             ->assertSee('Agus Driver')
-            ->assertSee('B 1**4 XY')
-            ->assertSee('Lacak posisi driver di peta')
-            ->assertSeeInOrder(['Driver menuju lokasi', '15 Des 2026, 10:15 WIB', 'Driver ditugaskan', '15 Des 2026, 10:13 WIB'])
+            ->assertSee('Plat B 1**4 XY')
+            ->assertSee('Buka pelacakan Lalamove')
+            ->assertSeeInOrder(['10.15', 'Driver menuju Fakoe Kopi', '10.13', 'Driver ditemukan'])
             ->assertDontSee('Biaya order berubah');
 
         $this->actingAs(User::factory()->create())

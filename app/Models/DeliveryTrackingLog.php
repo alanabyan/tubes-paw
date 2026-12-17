@@ -75,4 +75,38 @@ class DeliveryTrackingLog extends Model
     {
         return DeliveryStatus::tryFrom(strtolower($this->status)) !== null || $this->status === 'DRIVER_ASSIGNED';
     }
+
+    /**
+     * Judul kejadian untuk "Perjalanan paketmu" di halaman lacak pelanggan.
+     */
+    public function customerTitle(): string
+    {
+        return match (strtoupper($this->status)) {
+            'ASSIGNING_DRIVER' => 'Kurir Lalamove dipesan',
+            'DRIVER_ASSIGNED' => 'Driver ditemukan',
+            'ON_GOING' => 'Driver menuju Fakoe Kopi',
+            'PICKED_UP' => 'Paket dijemput oleh kurir',
+            'COMPLETED' => 'Paket sampai',
+            'CANCELED', 'REJECTED', 'EXPIRED' => 'Pengiriman dibatalkan Lalamove',
+            default => $this->label(),
+        };
+    }
+
+    /**
+     * Keterangan singkat kejadian untuk pelanggan.
+     */
+    public function customerDescription(): ?string
+    {
+        return match (strtoupper($this->status)) {
+            'ASSIGNING_DRIVER' => 'Pesanan selesai dikemas, Lalamove sedang mencarikan driver.',
+            'DRIVER_ASSIGNED' => filled(data_get($this->raw_payload, 'data.driver.name'))
+                ? 'Driver '.data_get($this->raw_payload, 'data.driver.name').' akan menjemput paket.'
+                : 'Driver akan menjemput paket di Fakoe Kopi.',
+            'ON_GOING' => 'Driver dalam perjalanan untuk menjemput paket.',
+            'PICKED_UP' => 'Kopi sudah dibawa dari Fakoe Kopi.',
+            'COMPLETED' => 'Pesanan sudah diterima di alamat tujuan.',
+            'CANCELED', 'REJECTED', 'EXPIRED' => 'Admin kami sudah diberi tahu dan akan menindaklanjuti pengirimanmu.',
+            default => null,
+        };
+    }
 }

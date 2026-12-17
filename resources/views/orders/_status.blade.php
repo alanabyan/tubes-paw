@@ -73,10 +73,10 @@
                 <p class="status-card__message">Batas waktu pembayaran sudah habis dan stok yang disisihkan sudah dilepas. Silakan buat pesanan baru.</p>
             @endif
 
-            @if ($delivery?->share_link && $status === App\Enums\OrderStatus::Shipping)
+            @if ($delivery?->lalamove_order_id && in_array($status, [App\Enums\OrderStatus::Shipping, App\Enums\OrderStatus::Delivered], true))
                 <div class="status-card__foot">
-                    <p class="status-card__note">Lihat posisi mobil dan estimasi tiba.</p>
-                    <a href="{{ $delivery->share_link }}" target="_blank" rel="noopener" class="btn btn--primary">Lacak pengiriman</a>
+                    <p class="status-card__note">{{ $status === App\Enums\OrderStatus::Delivered ? 'Lihat riwayat perjalanan paketmu.' : 'Lihat posisi mobil dan driver yang mengantar.' }}</p>
+                    <a href="{{ route('orders.tracking', $order->code) }}" class="btn btn--primary">Lacak pengiriman</a>
                 </div>
             @elseif (! $isPickup && $status === App\Enums\OrderStatus::Paid)
                 <p class="status-card__note">Kurir Lalamove kami pesankan setelah biji kopi selesai dikemas.</p>
@@ -93,28 +93,7 @@
         </section>
 
         <div class="status-page__side">
-            <section class="status-card status-card--summary" aria-labelledby="summary-heading">
-                <h2 id="summary-heading" class="status-card__subtitle">Rincian pesanan</h2>
-                <ul class="status-lines">
-                    @foreach ($order->items as $item)
-                        <li>
-                            <span>{{ $item->product->name }} {{ Illuminate\Support\Number::format($item->qty_kg, locale: 'id') }} kg</span>
-                            <x-rupiah :value="$item->subtotal" />
-                        </li>
-                    @endforeach
-                    @unless ($isPickup)
-                        <li><span>Ongkir</span><x-rupiah :value="$order->delivery_fee" /></li>
-                    @endunless
-                </ul>
-                <hr class="pay-card__rule">
-                <div class="status-lines__total">
-                    <span>{{ $isClosed ? 'Total' : 'Total dibayar' }}</span>
-                    <x-rupiah :value="$order->total" />
-                </div>
-                @if ($order->hasPaymentReceipt())
-                    <a href="{{ route('orders.receipt', $order->code) }}" class="btn btn--secondary btn--sm" data-receipt-download>Unduh bukti bayar (PDF)</a>
-                @endif
-            </section>
+            @include('orders._summary', ['showReceipt' => true])
 
             @if ($isPickup)
                 <section class="status-card status-card--place" aria-labelledby="place-heading">
@@ -145,7 +124,4 @@
         </div>
     </div>
 
-    @if ($delivery?->lalamove_order_id)
-        <x-delivery-tracking :delivery="$delivery" />
-    @endif
 </div>

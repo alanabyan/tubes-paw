@@ -531,6 +531,56 @@ html:has(> body.site) { scroll-padding-top: calc(var(--nav-h) + var(--space-md))
     .status-card__title { font-size: var(--step-lg); line-height: 1.4; }
 }
 
+/* Lacak pengiriman (Figma P6): kartu peta dan riwayat di kiri, estimasi, driver, rute, rincian di kanan */
+.track-page { display: grid; gap: 28px; padding-block: 40px var(--space-2xl); }
+.breadcrumb ol { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; color: var(--color-muted); font-size: var(--step-sm); }
+.breadcrumb li:not(:last-child)::after { content: "/"; margin-left: var(--space-xs); }
+.breadcrumb a { color: inherit; text-decoration: none; border-radius: 2px; }
+.breadcrumb a:hover { color: var(--color-ink); text-decoration: underline; }
+.breadcrumb a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.track-page__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md) var(--space-lg); }
+.track-page__heading { display: grid; gap: var(--space-xs); flex: 1 1 24rem; min-width: 0; }
+.track-page__main { display: grid; gap: var(--space-lg); min-width: 0; }
+.track-strong { font-weight: 600; }
+.track-map-card { gap: 0; padding: 0; overflow: hidden; }
+.track-map-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-lg); padding: var(--space-lg); }
+.track-map { --track-travelled: var(--color-accent); --track-remaining: var(--color-brown); position: relative; z-index: 0; height: 340px; background: var(--color-soft); }
+.track-map__fallback { padding: var(--space-lg); color: var(--color-muted); font-size: var(--step-sm); }
+.track-map-card__foot { display: flex; align-items: flex-start; gap: var(--space-md); padding: var(--space-lg); }
+.track-map-card__foot img { flex: none; }
+.track-marker { display: grid; place-items: center; border: 4px solid var(--color-page); border-radius: var(--radius-pill); background: var(--color-page); box-shadow: 0 2px 8px color-mix(in srgb, var(--color-ink) 20%, transparent); }
+.track-marker--driver { background: var(--color-soft-strong); }
+.leaflet-tooltip.track-tag { padding: var(--space-xs); border: 0; border-radius: 8px; background: var(--color-page); color: var(--color-ink); box-shadow: 0 2px 8px color-mix(in srgb, var(--color-ink) 16%, transparent); font: 500 var(--step-xs)/1.333 var(--font-body); }
+.leaflet-tooltip.track-tag::before { display: none; }
+.track-history { gap: var(--space-lg); padding: 28px; }
+.track-events { display: grid; gap: var(--space-lg); margin: 0; padding: 0; list-style: none; }
+.track-event { display: flex; align-items: flex-start; gap: var(--space-md); }
+.track-event__time { flex: none; width: 48px; color: var(--color-muted); font-size: var(--step-sm); font-weight: 500; font-variant-numeric: tabular-nums; }
+.track-event__marker { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-pill); background: var(--color-brand-wash); }
+.track-event__marker--live { background: var(--color-soft-strong); }
+.track-eta { display: grid; gap: var(--space-xs); padding: 28px; border: 1px solid var(--color-hairline); border-radius: var(--radius-panel); background: var(--color-soft-strong); }
+.track-eta__label { display: flex; align-items: center; gap: 10px; font: 600 var(--step-md)/1.5 var(--font-body); }
+.track-eta__value { font: 600 var(--step-2xl)/1.286 var(--font-display); font-variant-numeric: tabular-nums; }
+.track-eta__sub { color: var(--color-brown); }
+.track-eta .btn { justify-self: start; margin-block: var(--space-2xs); }
+.track-driver, .track-route { gap: 20px; padding: 28px; }
+.track-driver__row { display: flex; align-items: center; gap: var(--space-md); }
+.track-driver__photo { flex: none; width: 72px; height: 72px; border-radius: var(--radius-pill); object-fit: cover; background: var(--color-soft); }
+.track-driver__photo--initials { display: grid; place-items: center; color: var(--color-brown); font: 600 var(--text-title)/1 var(--font-display); }
+.track-driver__phone { color: var(--color-ink); text-decoration: none; border-radius: 2px; }
+.track-driver__phone:hover { text-decoration: underline; }
+.track-driver__phone:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.track-route__stop { display: flex; align-items: flex-start; gap: var(--space-sm); }
+.track-route__stop img { flex: none; }
+.track-route__label { color: var(--color-muted); font-size: var(--step-xs); font-weight: 500; }
+
+@media (max-width: 40rem) {
+    .track-page { gap: var(--space-lg); padding-block: var(--space-lg) var(--space-2xl); }
+    .track-map { height: 280px; }
+    .track-history, .track-eta, .track-driver, .track-route { padding: 20px; }
+    .track-map-card__head, .track-map-card__foot { padding: 20px; }
+}
+
 /* Kolom isian: label 14px, kolom 48px, fokus memakai cincin rust 2px */
 .field { display: grid; align-content: start; gap: var(--space-xs); }
 .field__label { font-size: var(--step-sm); font-weight: 500; }

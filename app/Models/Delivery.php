@@ -92,10 +92,56 @@ class Delivery extends Model
             return null;
         }
 
-        $latDelta = deg2rad((float) $this->dropoff_lat - (float) $warehouseLat);
-        $lngDelta = deg2rad((float) $this->dropoff_lng - (float) $warehouseLng);
-        $a = sin($latDelta / 2) ** 2
-            + cos(deg2rad((float) $warehouseLat)) * cos(deg2rad((float) $this->dropoff_lat)) * sin($lngDelta / 2) ** 2;
+        return self::distanceKm((float) $warehouseLat, (float) $warehouseLng, (float) $this->dropoff_lat, (float) $this->dropoff_lng);
+    }
+
+    /**
+     * Jarak garis lurus dari posisi kurir terakhir ke titik antar, dalam km.
+     */
+    public function driverDistanceToDropoffKm(): ?float
+    {
+        $location = $this->latestDriverLocation();
+
+        if ($location === null || $this->dropoff_lat === null || $this->dropoff_lng === null) {
+            return null;
+        }
+
+        return self::distanceKm((float) $location->lat, (float) $location->lng, (float) $this->dropoff_lat, (float) $this->dropoff_lng);
+    }
+
+    /**
+     * Log webhook terbaru yang membawa koordinat driver.
+     *
+     * Memakai relasi trackingLogs yang sudah dimuat bila ada (urut terbaru dulu).
+     */
+    public function latestDriverLocation(): ?DeliveryTrackingLog
+    {
+        return $this->trackingLogs
+            ->filter(fn (DeliveryTrackingLog $log): bool => $log->lat !== null && $log->lng !== null)
+            ->sortByDesc('logged_at')
+            ->first();
+    }
+
+    /**
+     * Foto driver dari webhook DRIVER_ASSIGNED terakhir, bila Lalamove mengirimkannya (URL https saja).
+     */
+    public function driverPhotoUrl(): ?string
+    {
+        return $this->trackingLogs
+            ->where('status', 'DRIVER_ASSIGNED')
+            ->sortByDesc('logged_at')
+            ->map(fn (DeliveryTrackingLog $log): mixed => data_get($log->raw_payload, 'data.driver.photo'))
+            ->first(fn (mixed $url): bool => is_string($url) && str_starts_with($url, 'https://'));
+    }
+
+    /**
+     * Rumus haversine, dalam km.
+     */
+    private static function distanceKm(float $fromLat, float $fromLng, float $toLat, float $toLng): float
+    {
+        $latDelta = deg2rad($toLat - $fromLat);
+        $lngDelta = deg2rad($toLng - $fromLng);
+        $a = sin($latDelta / 2) ** 2 + cos(deg2rad($fromLat)) * cos(deg2rad($toLat)) * sin($lngDelta / 2) ** 2;
 
         return 6371 * 2 * atan2(sqrt($a), sqrt(1 - $a));
     }

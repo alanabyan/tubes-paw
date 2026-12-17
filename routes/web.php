@@ -34,6 +34,7 @@ Route::post('/checkout/alamat', [CheckoutController::class, 'address'])->middlew
 Route::get('/cek-pesanan', [TrackOrderController::class, 'create'])->name('orders.track');
 Route::post('/cek-pesanan', [TrackOrderController::class, 'store'])->middleware('throttle:order-lookup')->name('orders.track.store');
 Route::get('/pesanan/{code}', [OrderController::class, 'show'])->name('orders.show');
+Route::get('/pesanan/{code}/lacak', [OrderController::class, 'tracking'])->name('orders.tracking');
 Route::get('/pesanan/{code}/bukti-bayar', [OrderController::class, 'receipt'])->name('orders.receipt');
 Route::get('/pesanan/{code}/status', [OrderController::class, 'status'])->middleware('throttle:order-status')->name('orders.status');
 Route::post('/pesanan/{code}/bayar', [OrderController::class, 'pay'])->middleware('throttle:checkout')->name('orders.pay');
