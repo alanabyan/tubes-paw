@@ -199,6 +199,13 @@ html:has(> body.site) { scroll-padding-top: calc(var(--nav-h) + var(--space-md))
     .home-track__form .btn { margin-top: 0; }
 }
 
+/* Cek pesanan: kartu dari halaman pembayaran */
+.track-page__head, .track-page__help { display: grid; gap: var(--space-xs); }
+.track-page__form { display: grid; gap: 20px; }
+.track-page__form #code { text-transform: uppercase; }
+.track-page__form #code::placeholder { text-transform: none; }
+.track-page__help h2 { font: 600 var(--step-md)/1.5 var(--font-body); }
+
 /* Bagian umum */
 .site-section { padding-block: var(--section-gap); }
 .site-section--band { background: var(--color-soft); }

@@ -62,6 +62,22 @@ class OrderPageTest extends TestCase
             ->assertSessionHasErrors(['code' => $message]);
     }
 
+    public function test_failed_lookup_from_home_shows_the_message_on_the_track_page(): void
+    {
+        $this->from(route('home'))
+            ->followingRedirects()
+            ->post(route('orders.track.store'), ['code' => 'fk-000000-xxxxx', 'contact' => '081234567890'])
+            ->assertSee('Di mana kode pesanannya?')
+            ->assertSee('Kode pesanan dan no. HP/email tidak cocok.')
+            ->assertSee('value="FK-000000-XXXXX"', false)
+            ->assertDontSee('081234567890');
+
+        $this->from(route('home'))
+            ->post(route('orders.track.store'), ['code' => '', 'contact' => ''])
+            ->assertRedirect(route('orders.track'))
+            ->assertSessionHasErrors(['code', 'contact']);
+    }
+
     public function test_order_lookup_is_rate_limited(): void
     {
         foreach (range(1, 10) as $attempt) {

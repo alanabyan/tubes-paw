@@ -26,7 +26,7 @@ class TrackOrderController extends Controller
 
         // Pesan sama untuk kode salah maupun kontak salah, supaya tidak bisa menebak kode.
         if ($order === null) {
-            return back()
+            return redirect()->route('orders.track')
                 ->withInput($request->only('code'))
                 ->withErrors(['code' => 'Kode pesanan dan no. HP/email tidak cocok.']);
         }

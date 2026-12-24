@@ -10,6 +10,11 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class TrackOrderRequest extends FormRequest
 {
+    /**
+     * Form ini juga ada di Beranda, yang tidak menampilkan pesan kesalahan.
+     */
+    protected $redirectRoute = 'orders.track';
+
     public function authorize(): bool
     {
         return true;
