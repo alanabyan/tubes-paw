@@ -12,12 +12,21 @@ use App\Http\Controllers\MidtransNotificationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Owner;
+use App\Http\Controllers\ProductPhotoController;
 use App\Http\Controllers\TrackOrderController;
+use App\Models\ProductPhoto;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/biji-kopi', [CatalogController::class, 'index'])->name('catalog.index');
 Route::get('/produk/{product}', [CatalogController::class, 'show'])->whereNumber('product')->name('catalog.show');
+
+// Tanpa middleware web: tidak ada cookie sesi, jadi fotonya bisa disimpan CDN.
+Route::get('/foto-produk/{photo}/{size}', ProductPhotoController::class)
+    ->whereUuid('photo')
+    ->whereIn('size', [ProductPhoto::SIZE_SMALL, ProductPhoto::SIZE_LARGE])
+    ->withoutMiddleware('web')
+    ->name('products.photo');
 
 Route::controller(CartController::class)->prefix('keranjang')->name('cart.')->group(function () {
     Route::get('/', 'index')->name('index');

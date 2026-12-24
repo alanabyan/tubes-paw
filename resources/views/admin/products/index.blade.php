@@ -1,70 +1,69 @@
-<x-layouts.panel title="Produk">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm text-stone-600">Kelola produk biji kopi. Produk nonaktif tidak tampil di katalog, tetapi riwayatnya tetap tersimpan.</p>
-        <a href="{{ route('admin.products.create') }}" class="rounded-lg bg-kopi-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-kopi-900">
-            + Tambah produk
-        </a>
-    </div>
+{{-- Daftar produk (desain Figma "Produk"): dikelompokkan per jenis kopi, stok dibaca terhadap batas minimumnya. --}}
+<x-layouts.panel title="Produk" subtitle="Produk nonaktif tidak tampil di katalog, tetapi riwayatnya tetap tersimpan.">
+    <x-slot:actions>
+        <a href="{{ route('admin.products.create') }}" class="btn btn--primary">Tambah produk</a>
+    </x-slot:actions>
 
-    <section class="overflow-hidden rounded-2xl bg-white ring-1 ring-kopi-100">
+    <div class="product-list">
         @if ($products->isEmpty())
-            <p class="px-5 py-10 text-center text-sm text-stone-500">Belum ada produk.</p>
+            <p class="order-list__empty">Belum ada produk. Produk yang ditambahkan akan tampil di katalog setelah stoknya masuk.</p>
         @else
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-kopi-50 text-xs uppercase tracking-wide text-stone-500">
-                        <tr>
-                            <th scope="col" class="px-5 py-3 font-medium">Produk</th>
-                            <th scope="col" class="px-5 py-3 text-right font-medium">Harga/kg</th>
-                            <th scope="col" class="px-5 py-3 text-right font-medium">Stok</th>
-                            <th scope="col" class="px-5 py-3 text-right font-medium">Min. order</th>
-                            <th scope="col" class="px-5 py-3 font-medium">Status</th>
-                            <th scope="col" class="px-5 py-3"><span class="sr-only">Aksi</span></th>
+            <table class="product-table">
+                @foreach ($productsByType as $typeLabel => $typeProducts)
+                    <tbody>
+                        <tr class="product-table__head">
+                            <th scope="rowgroup" colspan="2"><h2>{{ $typeLabel }}</h2></th>
+                            <th scope="col" class="is-num">Harga per kg</th>
+                            <th scope="col">Stok dan batas minimum</th>
+                            <th scope="col" class="is-num">Min. order</th>
+                            <th scope="col"><span class="visually-hidden">Tindakan</span></th>
                         </tr>
-                    </thead>
-                    <tbody class="divide-y divide-kopi-100">
-                        @foreach ($products as $product)
-                            <tr @class(['text-stone-400' => ! $product->is_active])>
-                                <td class="px-5 py-3">
-                                    <div @class(['font-medium', 'text-stone-800' => $product->is_active])>{{ $product->name }}</div>
-                                    <div class="text-xs text-stone-500">{{ $product->type->label() }} · {{ $product->origin }}</div>
-                                </td>
-                                <td class="px-5 py-3 text-right"><x-rupiah :value="$product->price_per_kg" /></td>
-                                <td class="px-5 py-3 text-right">
-                                    <x-kg :value="$product->stock_kg" :class="$product->isLowStock() ? 'font-medium text-red-600' : ''" />
-                                </td>
-                                <td class="px-5 py-3 text-right"><x-kg :value="$product->min_order_kg" /></td>
-                                <td class="px-5 py-3">
-                                    @if ($product->is_active)
-                                        <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">Aktif</span>
+                        @foreach ($typeProducts as $product)
+                            <tr @class(['product-table__row', 'is-inactive' => ! $product->is_active]) data-product-row="{{ $product->id }}">
+                                <td class="product-table__photo">
+                                    @if ($product->thumbnailUrl())
+                                        <img src="{{ $product->thumbnailUrl() }}" width="72" height="72" alt="" loading="lazy">
                                     @else
-                                        <span class="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600">Nonaktif</span>
+                                        <span class="product-table__blank" aria-hidden="true"><x-panel-icon name="coffee" /></span>
                                     @endif
                                 </td>
-                                <td class="px-5 py-3">
-                                    <div class="flex justify-end gap-2">
-                                        <a href="{{ route('admin.products.stock', $product) }}" class="rounded-lg px-3 py-1.5 text-xs font-medium text-kopi-800 ring-1 ring-kopi-200 transition hover:bg-kopi-100">
-                                            Stok
-                                        </a>
-                                        <a href="{{ route('admin.products.edit', $product) }}" class="rounded-lg px-3 py-1.5 text-xs font-medium text-kopi-800 ring-1 ring-kopi-200 transition hover:bg-kopi-100">
-                                            Ubah
-                                        </a>
+                                <td class="product-table__name">
+                                    <strong>{{ $product->name }}</strong>
+                                    <span>{{ $product->origin }}</span>
+                                    @unless ($product->is_active)
+                                        <span class="badge">Nonaktif</span>
+                                    @endunless
+                                </td>
+                                <td class="product-table__price is-num figure"><x-rupiah :value="$product->price_per_kg" /></td>
+                                <td class="product-table__stock">
+                                    <span class="product-table__amount figure">
+                                        <x-kg :value="$product->stock_kg" />
+                                        @if ($product->isLowStock())
+                                            <span class="badge badge--rust">Menipis</span>
+                                        @endif
+                                    </span>
+                                    <x-stock-bar :product="$product" :scale="$stockScale" />
+                                    <span class="product-table__min figure">Batas <x-kg :value="$product->min_stock_kg" /></span>
+                                </td>
+                                <td class="product-table__order is-num figure"><x-kg :value="$product->min_order_kg" /></td>
+                                <td class="product-table__actions">
+                                    <div>
+                                        <a href="{{ route('admin.products.stock', $product) }}" class="btn btn--secondary btn--sm" aria-label="Stok {{ $product->name }}">Stok</a>
+                                        <a href="{{ route('admin.products.edit', $product) }}" class="btn btn--secondary btn--sm" aria-label="Ubah {{ $product->name }}">Ubah</a>
                                         <form method="POST" action="{{ route('admin.products.toggle-active', $product) }}">
                                             @csrf
                                             @method('PATCH')
-                                            <button type="submit" class="rounded-lg px-3 py-1.5 text-xs font-medium text-stone-600 ring-1 ring-stone-200 transition hover:bg-stone-100">
-                                                {{ $product->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                                            </button>
+                                            <button type="submit" class="btn btn--ghost btn--sm" aria-label="{{ $product->is_active ? 'Nonaktifkan' : 'Aktifkan' }} {{ $product->name }}">{{ $product->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                                         </form>
                                     </div>
                                 </td>
                             </tr>
                         @endforeach
                     </tbody>
-                </table>
-            </div>
+                @endforeach
+            </table>
         @endif
-    </section>
 
-    {{ $products->links() }}
+        <x-panel-pagination :paginator="$products" />
+    </div>
 </x-layouts.panel>

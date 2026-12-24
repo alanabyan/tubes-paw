@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Number;
 
 /**
@@ -19,6 +20,11 @@ class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
     use HasFactory;
+
+    /**
+     * Batas skala takaran stok, dalam kelipatan batas minimum.
+     */
+    private const MAX_GAUGE_SCALE = 8;
 
     /**
      * The attributes that are mass assignable.
@@ -86,7 +92,8 @@ class Product extends Model
      */
     public function imageUrl(): ?string
     {
-        return $this->image_path ? asset($this->image_path) : null;
+        return $this->uploadedPhotoUrl(ProductPhoto::SIZE_LARGE)
+            ?? ($this->image_path ? asset($this->image_path) : null);
     }
 
     /**
@@ -97,6 +104,10 @@ class Product extends Model
     {
         if (! $this->image_path) {
             return null;
+        }
+
+        if ($uploadedPhotoUrl = $this->uploadedPhotoUrl(ProductPhoto::SIZE_SMALL)) {
+            return $uploadedPhotoUrl;
         }
 
         $thumbnailPath = dirname($this->image_path).'/kecil/'.pathinfo($this->image_path, PATHINFO_FILENAME).'.webp';
@@ -113,9 +124,28 @@ class Product extends Model
             return null;
         }
 
+        if ($uploadedPhotoUrl = $this->uploadedPhotoUrl(ProductPhoto::SIZE_LARGE)) {
+            return $uploadedPhotoUrl;
+        }
+
         $largePath = dirname($this->image_path).'/kecil/'.pathinfo($this->image_path, PATHINFO_FILENAME).'-besar.webp';
 
         return is_file(public_path($largePath)) ? asset($largePath) : null;
+    }
+
+    /**
+     * URL foto unggahan admin (ProductPhoto), atau null bila fotonya file bawaan di folder public.
+     */
+    private function uploadedPhotoUrl(string $size): ?string
+    {
+        if (! str_starts_with((string) $this->image_path, ProductPhoto::PATH_PREFIX)) {
+            return null;
+        }
+
+        return route('products.photo', [
+            'photo' => substr($this->image_path, strlen(ProductPhoto::PATH_PREFIX)),
+            'size' => $size,
+        ]);
     }
 
     /**
@@ -166,6 +196,27 @@ class Product extends Model
     public function isLowStock(): bool
     {
         return (float) $this->stock_kg <= (float) $this->min_stock_kg;
+    }
+
+    /**
+     * Stok sebagai kelipatan batas minimum, atau null bila produk tidak punya batas minimum.
+     */
+    public function stockRatio(): ?float
+    {
+        return $this->min_stock_kg > 0 ? $this->stock_kg / $this->min_stock_kg : null;
+    }
+
+    /**
+     * Skala bersama untuk takaran stok beberapa produk, dalam kelipatan batas minimum,
+     * supaya garis batasnya sejajar.
+     *
+     * @param  Collection<int, Product>  $products
+     */
+    public static function stockGaugeScale(Collection $products): int
+    {
+        $highestRatio = $products->max(fn (Product $product): ?float => $product->stockRatio()) ?? 0;
+
+        return (int) min(self::MAX_GAUGE_SCALE, max(2, ceil($highestRatio)));
     }
 
     /**

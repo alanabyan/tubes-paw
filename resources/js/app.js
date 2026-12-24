@@ -301,6 +301,11 @@ if (document.querySelector('[data-sales-chart]')) {
     import('./sales-chart.js');
 }
 
+// Unggah foto hanya di form produk admin.
+if (document.querySelector('[data-photo-upload]')) {
+    import('./photo-upload.js');
+}
+
 // Halaman pesanan: cek status bayar berkala, muat ulang begitu status berubah (mis. lunas).
 const paymentWatch = document.querySelector('[data-payment-watch]');
 

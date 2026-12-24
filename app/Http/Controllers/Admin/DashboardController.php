@@ -34,11 +34,6 @@ class DashboardController extends Controller
     private const LONG_WAIT_DAYS = 2;
 
     /**
-     * Batas skala takaran stok, dalam kelipatan stok minimum.
-     */
-    private const MAX_STOCK_SCALE = 8;
-
-    /**
      * Dashboard admin: pesanan yang perlu dikerjakan per tugas, stok menipis,
      * takaran stok lainnya, dan penjualan 7 hari.
      */
@@ -59,14 +54,14 @@ class DashboardController extends Controller
             ->oldest()
             ->get()
             // Yang belum diajukan restok lebih dulu, lalu yang stoknya paling jauh di bawah batas.
-            ->sortBy(fn (StockAlert $alert): array => [$alert->product->restockRequests->isNotEmpty(), self::stockRatio($alert->product) ?? INF])
+            ->sortBy(fn (StockAlert $alert): array => [$alert->product->restockRequests->isNotEmpty(), $alert->product->stockRatio() ?? INF])
             ->values();
 
         $otherProducts = Product::query()
             ->where('is_active', true)
             ->whereKeyNot($openAlerts->pluck('product_id')->all())
             ->get()
-            ->sortBy(fn (Product $product): float => self::stockRatio($product) ?? INF)
+            ->sortBy(fn (Product $product): float => $product->stockRatio() ?? INF)
             ->values();
 
         $sales = $salesReport->build(SalesPeriod::Daily, null, self::SALES_DAYS);
@@ -79,8 +74,7 @@ class DashboardController extends Controller
             'otherProducts' => $otherProducts,
             'waitingSince' => self::waitingSince(...),
             'longWaitDays' => self::LONG_WAIT_DAYS,
-            'stockRatio' => self::stockRatio(...),
-            'stockScale' => (int) min(self::MAX_STOCK_SCALE, max(2, ceil($otherProducts->max(self::stockRatio(...)) ?? 0))),
+            'stockScale' => Product::stockGaugeScale($otherProducts),
             'sales' => $sales,
             'salesMax' => max(1, ...array_column($sales['buckets'], 'revenue')),
         ]);
@@ -139,13 +133,5 @@ class DashboardController extends Controller
     private static function waitingSince(Order $order): CarbonInterface
     {
         return $order->paidPayment?->paid_at ?? $order->created_at;
-    }
-
-    /**
-     * Stok sebagai kelipatan stok minimum, atau null bila produk tidak punya batas minimum.
-     */
-    private static function stockRatio(Product $product): ?float
-    {
-        return $product->min_stock_kg > 0 ? $product->stock_kg / $product->min_stock_kg : null;
     }
 }

@@ -145,9 +145,6 @@
                 @else
                     <ul>
                         @foreach ($otherProducts as $product)
-                            @php
-                                $ratio = $stockRatio($product);
-                            @endphp
                             <li class="stock-gauge">
                                 @if ($product->thumbnailUrl())
                                     <img src="{{ $product->thumbnailUrl() }}" width="36" height="36" alt="" loading="lazy">
@@ -159,11 +156,7 @@
                                         <a href="{{ route('admin.products.stock', $product) }}">{{ $product->name }}</a>
                                         <span class="figure">{{ $formatKg($product->stock_kg) }}<span class="visually-hidden">, batas minimum {{ $formatKg($product->min_stock_kg) }}</span></span>
                                     </p>
-                                    <span class="stock-gauge__bar" style="--fill: {{ round(min(1, ($ratio ?? $stockScale) / $stockScale), 4) }}; --min: {{ round(1 / $stockScale, 4) }}" aria-hidden="true">
-                                        @if ($ratio !== null)
-                                            <span class="stock-gauge__min"></span>
-                                        @endif
-                                    </span>
+                                    <x-stock-bar :product="$product" :scale="$stockScale" />
                                 </div>
                             </li>
                         @endforeach

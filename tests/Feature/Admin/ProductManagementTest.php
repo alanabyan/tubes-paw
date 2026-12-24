@@ -48,6 +48,33 @@ class ProductManagementTest extends TestCase
             ->assertSee('Tambah produk');
     }
 
+    public function test_product_list_is_grouped_by_type_with_stock_against_its_minimum(): void
+    {
+        Product::factory()->create(['name' => 'Robusta Dampit', 'type' => CoffeeType::Robusta, 'stock_kg' => 2000, 'min_stock_kg' => 300]);
+        Product::factory()->create(['name' => 'Gayo Lama', 'type' => CoffeeType::Arabika, 'stock_kg' => 900, 'min_stock_kg' => 200, 'is_active' => false]);
+        Product::factory()->create(['name' => 'Toraja Sapan', 'type' => CoffeeType::Arabika, 'stock_kg' => 120, 'min_stock_kg' => 150]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.products.index'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                '<h2>Arabika</h2>',
+                'Toraja Sapan', '120 kg', 'Menipis', '150 kg', 'Nonaktifkan',
+                'Gayo Lama', 'Nonaktif', '900 kg', 'Aktifkan',
+                '<h2>Robusta</h2>',
+                'Robusta Dampit', '2.000 kg',
+            ], false);
+    }
+
+    public function test_empty_stock_without_minimum_shows_an_empty_bar(): void
+    {
+        Product::factory()->create(['stock_kg' => 0, 'min_stock_kg' => 0]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.products.index'))
+            ->assertSee('--fill: 0;', false);
+    }
+
     public function test_admin_can_create_product_with_zero_stock_and_price_history(): void
     {
         $this->actingAs($this->admin)
@@ -145,7 +172,8 @@ class ProductManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Riwayat harga')
             ->assertSee('150.000')
-            ->assertSee('Berlaku');
+            ->assertSee('Berlaku')
+            ->assertSee('value="150000"', false);
     }
 
     public function test_owner_cannot_manage_products(): void

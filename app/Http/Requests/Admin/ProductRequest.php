@@ -34,6 +34,7 @@ class ProductRequest extends FormRequest
             'min_order_kg' => ['required', 'integer', 'min:50', 'max:100000'],
             'min_stock_kg' => ['required', 'numeric', 'min:0', 'max:1000000'],
             'is_active' => ['boolean'],
+            'photo' => ['bail', 'nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:min_width=600,min_height=600,max_width=4096,max_height=4096'],
         ];
     }
 
@@ -45,6 +46,7 @@ class ProductRequest extends FormRequest
         return [
             'name' => 'nama produk',
             'type' => 'jenis kopi',
+            'photo' => 'foto',
         ];
     }
 
@@ -55,6 +57,9 @@ class ProductRequest extends FormRequest
     {
         return [
             'min_order_kg.min' => 'Minimal order tidak boleh kurang dari 50 kg.',
+            'photo.mimes' => 'Foto harus berupa JPG, PNG, atau WebP.',
+            'photo.max' => 'Ukuran foto paling besar 4 MB.',
+            'photo.dimensions' => 'Lebar dan tinggi foto harus antara 600 dan 4.096 piksel.',
             'price_per_kg.min' => 'Harga per kg harus lebih dari 0.',
         ];
     }

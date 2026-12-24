@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\StoreProductPhoto;
 use App\Actions\SyncStockAlert;
 use App\Actions\UpdateProductPrice;
 use App\Enums\CoffeeType;
@@ -19,8 +20,12 @@ class ProductController extends Controller
 {
     public function index(): View
     {
+        $products = Product::query()->orderBy('type')->orderByDesc('is_active')->orderBy('name')->paginate(20);
+
         return view('admin.products.index', [
-            'products' => Product::query()->orderByDesc('is_active')->orderBy('name')->paginate(20),
+            'products' => $products,
+            'productsByType' => $products->getCollection()->groupBy(fn (Product $product): string => $product->type->label()),
+            'stockScale' => Product::stockGaugeScale($products->getCollection()),
         ]);
     }
 
@@ -32,10 +37,14 @@ class ProductController extends Controller
         ]);
     }
 
-    public function store(ProductRequest $request, UpdateProductPrice $updatePrice): RedirectResponse
+    public function store(ProductRequest $request, UpdateProductPrice $updatePrice, StoreProductPhoto $storePhoto): RedirectResponse
     {
-        $product = DB::transaction(function () use ($request, $updatePrice): Product {
-            $product = Product::create($request->validated());
+        $product = DB::transaction(function () use ($request, $updatePrice, $storePhoto): Product {
+            $product = Product::create($request->safe()->except('photo'));
+
+            if ($request->hasFile('photo')) {
+                $storePhoto->handle($product, $request->file('photo'));
+            }
 
             return $updatePrice->handle($product, $request->integer('price_per_kg'), $request->user());
         });
@@ -53,10 +62,14 @@ class ProductController extends Controller
         ]);
     }
 
-    public function update(ProductRequest $request, Product $product, UpdateProductPrice $updatePrice, SyncStockAlert $syncStockAlert): RedirectResponse
+    public function update(ProductRequest $request, Product $product, UpdateProductPrice $updatePrice, SyncStockAlert $syncStockAlert, StoreProductPhoto $storePhoto): RedirectResponse
     {
-        DB::transaction(function () use ($request, $product, $updatePrice, $syncStockAlert): void {
-            $product->update($request->safe()->except('price_per_kg'));
+        DB::transaction(function () use ($request, $product, $updatePrice, $syncStockAlert, $storePhoto): void {
+            $product->update($request->safe()->except(['price_per_kg', 'photo']));
+
+            if ($request->hasFile('photo')) {
+                $storePhoto->handle($product, $request->file('photo'));
+            }
 
             $updatePrice->handle($product, $request->integer('price_per_kg'), $request->user());
 
