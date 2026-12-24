@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ProductRequest;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -18,12 +19,20 @@ use Illuminate\View\View;
  */
 class ProductController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $products = Product::query()->orderBy('type')->orderByDesc('is_active')->orderBy('name')->paginate(20);
+        $search = $request->string('q')->trim()->limit(100, '')->value();
+        $products = Product::query()
+            ->search($search)
+            ->orderBy('type')
+            ->orderByDesc('is_active')
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
 
         return view('admin.products.index', [
             'products' => $products,
+            'search' => $search,
             'productsByType' => $products->getCollection()->groupBy(fn (Product $product): string => $product->type->label()),
             'stockScale' => Product::stockGaugeScale($products->getCollection()),
         ]);

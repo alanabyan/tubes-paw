@@ -137,6 +137,7 @@ class RestockFlowTest extends TestCase
 
         $this->actingAs($this->admin)
             ->post(route('admin.restocks.store'), ['product_id' => $product->id, 'supplier_id' => $this->supplier->id, 'requested_kg' => 500])
+            ->assertRedirect(route('admin.restocks.index').'#ajukan')
             ->assertSessionHasErrors('product_id');
 
         $this->assertDatabaseCount('restock_requests', 1);
@@ -159,25 +160,70 @@ class RestockFlowTest extends TestCase
     {
         $this->actingAs($this->admin)
             ->post(route('admin.restocks.store'), ['product_id' => 999, 'supplier_id' => 999, 'requested_kg' => 0])
+            ->assertRedirect(route('admin.restocks.index').'#ajukan')
             ->assertSessionHasErrors(['product_id', 'supplier_id', 'requested_kg']);
     }
 
-    public function test_create_page_preselects_product_from_dashboard_link(): void
+    public function test_form_preselects_product_from_dashboard_link_and_shows_its_stock(): void
     {
-        $product = Product::factory()->create(['name' => 'Arabika Flores Bajawa']);
+        $product = Product::factory()->create(['name' => 'Arabika Flores Bajawa', 'stock_kg' => 120, 'min_stock_kg' => 200]);
+        $this->pendingRestock(['product_id' => $product->id, 'requested_kg' => 300]);
 
         $this->actingAs($this->admin)
-            ->get(route('admin.restocks.create', ['product' => $product->id]))
+            ->get(route('admin.restocks.index', ['product' => $product->id]))
             ->assertOk()
-            ->assertSee('value="'.$product->id.'" selected', false);
+            ->assertSee('value="'.$product->id.'" selected', false)
+            ->assertSee('data-stock-note-output>Stok 120 kg, menipis. Restok 300 kg masih berjalan.<', false);
     }
 
-    public function test_create_page_asks_for_supplier_when_none_exist(): void
+    public function test_request_list_can_be_searched_by_product(): void
     {
-        Supplier::query()->delete();
+        $gayo = Product::factory()->create(['name' => 'Arabika Gayo', 'origin' => 'Aceh Tengah']);
+        $this->pendingRestock(['product_id' => $gayo->id, 'requested_kg' => 311]);
+        $this->pendingRestock(['product_id' => Product::factory()->create(['name' => 'Robusta Dampit', 'origin' => 'Malang'])->id, 'requested_kg' => 422]);
 
         $this->actingAs($this->admin)
-            ->get(route('admin.restocks.create'))
+            ->get(route('admin.restocks.index', ['q' => 'aceh GAYO']))
+            ->assertSee('1 pengajuan cocok')
+            ->assertSee('<strong>Arabika Gayo</strong>', false)
+            ->assertDontSee('<strong>Robusta Dampit</strong>', false);
+
+        $this->get(route('admin.restocks.index', ['q' => 'toraja']))->assertSee('Tidak ada pengajuan untuk produk itu.');
+    }
+
+    public function test_search_does_not_hide_goods_waiting_to_be_received(): void
+    {
+        $approved = $this->pendingRestock(['status' => RestockStatus::Approved, 'approved_by' => $this->owner->id]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.restocks.index', ['q' => 'tidak-ada']))
+            ->assertSee(route('admin.restocks.receive', $approved));
+    }
+
+    public function test_old_create_address_redirects_to_the_form_on_the_restock_page(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('admin.restocks.create', ['product' => 7]))
+            ->assertRedirect(route('admin.restocks.index', ['product' => 7]).'#ajukan');
+    }
+
+    public function test_received_and_rejected_requests_show_their_outcome(): void
+    {
+        $this->pendingRestock(['status' => RestockStatus::Received, 'received_kg' => 480.5, 'approved_by' => $this->owner->id]);
+        $this->pendingRestock(['status' => RestockStatus::Rejected, 'approved_by' => $this->owner->id]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.restocks.index'))
+            ->assertSeeInOrder(["Ditolak {$this->owner->name}", '480,5 kg', 'diterima']);
+    }
+
+    public function test_form_asks_for_supplier_when_none_exist(): void
+    {
+        Supplier::query()->delete();
+        Product::factory()->create();
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.restocks.index'))
             ->assertOk()
             ->assertSee('Belum ada supplier.');
     }
@@ -192,7 +238,7 @@ class RestockFlowTest extends TestCase
             ->assertOk()
             ->assertSee(route('admin.restocks.receive', $approved))
             ->assertDontSee(route('admin.restocks.receive', $pending))
-            ->assertSee('Menunggu owner');
+            ->assertSee('Menunggu persetujuan');
     }
 
     public function test_owner_sees_pending_requests_and_dashboard_reminder(): void
@@ -228,7 +274,7 @@ class RestockFlowTest extends TestCase
 
         $this->actingAs($this->admin)
             ->get(route('admin.dashboard'))
-            ->assertSee(route('admin.restocks.create', ['product' => $product->id]), false);
+            ->assertSee(route('admin.restocks.index', ['product' => $product->id]).'#ajukan', false);
     }
 
     /**

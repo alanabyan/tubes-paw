@@ -48,6 +48,22 @@ class ProductManagementTest extends TestCase
             ->assertSee('Tambah produk');
     }
 
+    public function test_product_list_can_be_searched_by_name_and_origin(): void
+    {
+        Product::factory()->create(['name' => 'Arabika Gayo', 'origin' => 'Aceh Tengah']);
+        Product::factory()->create(['name' => 'Robusta Dampit', 'origin' => 'Kabupaten Malang']);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.products.index', ['q' => ' aceh  arabika ']))
+            ->assertSee('1 produk cocok')
+            ->assertSee('Arabika Gayo')
+            ->assertDontSee('Robusta Dampit');
+
+        $this->get(route('admin.products.index', ['q' => 'toraja']))
+            ->assertSee('Tidak ada produk yang cocok.')
+            ->assertSee('value="toraja"', false);
+    }
+
     public function test_product_list_is_grouped_by_type_with_stock_against_its_minimum(): void
     {
         Product::factory()->create(['name' => 'Robusta Dampit', 'type' => CoffeeType::Robusta, 'stock_kg' => 2000, 'min_stock_kg' => 300]);

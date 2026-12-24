@@ -560,3 +560,14 @@ if (cart) {
 if (document.querySelector('[data-price-form]')) {
     import('./price-form.js');
 }
+
+/**
+ * Halaman Restok: catatan stok di bawah pilihan produk mengikuti produk yang dipilih.
+ */
+document.querySelector('[data-stock-select]')?.addEventListener('change', ({ currentTarget }) => {
+    document.querySelector('[data-stock-note-output]').textContent = currentTarget.selectedOptions[0].dataset.stockNote;
+});
+
+if (document.querySelector('[data-product-picker]')) {
+    import('./product-picker.js');
+}

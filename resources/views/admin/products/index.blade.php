@@ -5,7 +5,16 @@
     </x-slot:actions>
 
     <div class="product-list">
-        @if ($products->isEmpty())
+        @if ($products->isNotEmpty() || $search !== '')
+            <x-product-search :action="route('admin.products.index')" :value="$search" />
+        @endif
+        @if ($search !== '')
+            <p class="product-search__result" role="status">{{ $products->total() }} produk cocok dengan “{{ $search }}”. <a href="{{ route('admin.products.index') }}">Hapus pencarian</a></p>
+        @endif
+
+        @if ($products->isEmpty() && $search !== '')
+            <p class="order-list__empty">Tidak ada produk yang cocok. Coba kata yang lebih pendek, misalnya “gayo”.</p>
+        @elseif ($products->isEmpty())
             <p class="order-list__empty">Belum ada produk. Produk yang ditambahkan akan tampil di katalog setelah stoknya masuk.</p>
         @else
             <table class="product-table">

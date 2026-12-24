@@ -18,6 +18,19 @@ class RestockRequestForm extends FormRequest
     }
 
     /**
+     * Kembali ke form pengajuan, yang di layar sempit berada di bawah daftar.
+     */
+    public function formUrl(): string
+    {
+        return route('admin.restocks.index').'#ajukan';
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->formUrl();
+    }
+
+    /**
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array

@@ -121,7 +121,7 @@
                                 <p class="low-stock__note">Restok {{ $formatKg($restock->requested_kg) }} sudah disetujui, menunggu barang datang.</p>
                             @else
                                 <a
-                                    href="{{ route('admin.restocks.create', ['product' => $product->id]) }}"
+                                    href="{{ route('admin.restocks.index', ['product' => $product->id]).'#ajukan' }}"
                                     class="btn btn--secondary btn--sm low-stock__action"
                                     aria-label="Ajukan restok {{ $product->name }}"
                                 >{{ $loop->first ? 'Ajukan restok' : 'Restok' }}</a>

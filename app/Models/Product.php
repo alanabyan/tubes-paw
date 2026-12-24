@@ -71,6 +71,21 @@ class Product extends Model
     }
 
     /**
+     * Cari menurut nama atau asal kopi. Semua kata harus cocok, urutannya bebas.
+     *
+     * @param  Builder<Product>  $query
+     */
+    #[Scope]
+    protected function search(Builder $query, string $search): void
+    {
+        foreach (preg_split('/\s+/', $search, flags: PREG_SPLIT_NO_EMPTY) as $word) {
+            $query->where(fn (Builder $query) => $query
+                ->whereLike('name', "%{$word}%")
+                ->orWhereLike('origin', "%{$word}%"));
+        }
+    }
+
+    /**
      * Tambahkan kolom `reserved_kg`: total kg di pesanan `pending_payment`
      * yang VA-nya belum kedaluwarsa (PRD Aturan 18).
      *

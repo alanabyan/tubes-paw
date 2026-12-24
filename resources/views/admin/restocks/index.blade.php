@@ -1,90 +1,167 @@
-<x-layouts.panel title="Restok">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm text-stone-600">Ajukan restok ke owner, lalu catat jumlah yang datang setelah disetujui.</p>
-        <a href="{{ route('admin.restocks.create') }}" class="rounded-lg bg-kopi-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-kopi-900">
-            + Ajukan restok
-        </a>
-    </div>
+{{-- Restok (desain Figma "Restok"): barang yang ditunggu di kartu atas, pengajuan lain di kiri, form pengajuan di kanan. --}}
+<x-layouts.panel
+    title="Restok"
+    :subtitle="$incoming->isNotEmpty() ? 'Barang yang sudah disetujui owner dan belum dicatat datang.' : 'Ajukan restok ke owner, lalu catat jumlah yang datang setelah disetujui.'"
+>
+    @if ($incoming->isNotEmpty())
+        <ul class="restock-incoming" aria-label="Menunggu barang datang">
+            @foreach ($incoming as $restock)
+                @php
+                    $rowErrors = $errors->getBag(App\Http\Requests\Admin\ReceiveRestockRequest::errorBagFor($restock->id));
+                    $inputId = 'received-'.$restock->id;
+                @endphp
+                <li>
+                    <div>
+                        <h2>{{ $restock->product->name }}</h2>
+                        <p><x-kg :value="$restock->requested_kg" /> dari {{ $restock->supplier->name }}</p>
+                        <p class="restock-meta">Diajukan {{ $restock->requestedBy->name }}, {{ $restock->created_at->translatedFormat('j M Y') }}.{{ $restock->approvedBy ? ' Disetujui '.$restock->approvedBy->name.'.' : '' }}</p>
+                    </div>
+                    <form method="POST" action="{{ route('admin.restocks.receive', $restock) }}" novalidate>
+                        @csrf
+                        @method('PATCH')
+                        <div class="field">
+                            <label for="{{ $inputId }}" class="field__label">Jumlah yang datang<span class="visually-hidden"> untuk {{ $restock->product->name }}</span></label>
+                            <div @class(['field__control', 'is-invalid' => $rowErrors->any()])>
+                                <input
+                                    id="{{ $inputId }}"
+                                    name="received_kg"
+                                    type="number"
+                                    min="0.01"
+                                    step="0.01"
+                                    inputmode="decimal"
+                                    required
+                                    value="{{ $rowErrors->any() ? old('received_kg') : (float) $restock->requested_kg }}"
+                                    class="field__input figure"
+                                    @if ($rowErrors->any()) aria-invalid="true" aria-describedby="{{ $inputId }}-error" @endif
+                                >
+                                <span class="field__suffix">kg</span>
+                            </div>
+                        </div>
+                        <button type="submit" @class(['btn', 'btn--primary' => $loop->first, 'btn--secondary' => ! $loop->first])>Catat diterima</button>
+                        @if ($rowErrors->any())
+                            <p id="{{ $inputId }}-error" class="field__error" role="alert">{{ $rowErrors->first('received_kg') }}</p>
+                        @endif
+                    </form>
+                </li>
+            @endforeach
+        </ul>
+    @endif
 
-    <section class="overflow-hidden rounded-2xl bg-white ring-1 ring-kopi-100">
-        @if ($restocks->isEmpty())
-            <p class="px-5 py-10 text-center text-sm text-stone-500">Belum ada pengajuan restok.</p>
-        @else
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-kopi-50 text-xs uppercase tracking-wide text-stone-500">
-                        <tr>
-                            <th scope="col" class="px-5 py-3 font-medium">Produk</th>
-                            <th scope="col" class="px-5 py-3 text-right font-medium">Diajukan</th>
-                            <th scope="col" class="px-5 py-3 font-medium">Status</th>
-                            <th scope="col" class="px-5 py-3 font-medium">Riwayat</th>
-                            <th scope="col" class="px-5 py-3 font-medium">Penerimaan</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-kopi-100">
-                        @foreach ($restocks as $restock)
-                            @php
-                                $rowErrors = $errors->getBag(App\Http\Requests\Admin\ReceiveRestockRequest::errorBagFor($restock->id));
-                                $inputId = 'received-'.$restock->id;
-                            @endphp
-                            <tr class="align-top">
-                                <td class="px-5 py-3">
-                                    <div class="font-medium text-stone-800">{{ $restock->product->name }}</div>
-                                    <div class="text-xs text-stone-500">{{ $restock->supplier->name }}</div>
-                                </td>
-                                <td class="px-5 py-3 text-right whitespace-nowrap"><x-kg :value="$restock->requested_kg" /></td>
-                                <td class="px-5 py-3"><x-restock-status :status="$restock->status" /></td>
-                                <td class="px-5 py-3 text-xs text-stone-500">
-                                    <div>Diajukan {{ $restock->requestedBy->name }}, {{ $restock->created_at->translatedFormat('j M Y') }}</div>
-                                    @if ($restock->approvedBy)
-                                        <div>{{ $restock->status === App\Enums\RestockStatus::Rejected ? 'Ditolak' : 'Disetujui' }} {{ $restock->approvedBy->name }}</div>
-                                    @endif
-                                </td>
-                                <td class="px-5 py-3">
-                                    @if ($restock->status === App\Enums\RestockStatus::Approved)
-                                        <form method="POST" action="{{ route('admin.restocks.receive', $restock) }}" class="flex flex-col gap-1.5">
-                                            @csrf
-                                            @method('PATCH')
-                                            <label for="{{ $inputId }}" class="text-xs text-stone-500">Jumlah yang datang (kg)</label>
-                                            <div class="flex gap-2">
-                                                <input
-                                                    id="{{ $inputId }}"
-                                                    name="received_kg"
-                                                    type="number"
-                                                    min="0.01"
-                                                    step="0.01"
-                                                    inputmode="decimal"
-                                                    required
-                                                    value="{{ $rowErrors->any() ? old('received_kg') : (float) $restock->requested_kg }}"
-                                                    @class([
-                                                        'w-28 rounded-lg border bg-white px-3 py-1.5 text-sm outline-none focus:ring-2',
-                                                        'border-stone-300 focus:border-kopi-500 focus:ring-kopi-200' => $rowErrors->isEmpty(),
-                                                        'border-red-400 focus:border-red-500 focus:ring-red-100' => $rowErrors->any(),
-                                                    ])
-                                                    @if ($rowErrors->any()) aria-invalid="true" aria-describedby="{{ $inputId }}-error" @endif
-                                                >
-                                                <button type="submit" class="rounded-lg bg-kopi-800 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-white transition hover:bg-kopi-900">Catat diterima</button>
-                                            </div>
-                                            @if ($rowErrors->any())
-                                                <p id="{{ $inputId }}-error" class="text-xs text-red-600">{{ $rowErrors->first('received_kg') }}</p>
-                                            @endif
-                                        </form>
-                                    @elseif ($restock->status === App\Enums\RestockStatus::Received)
-                                        <span class="text-sm"><x-kg :value="$restock->received_kg" /> diterima</span>
-                                        <div class="text-xs text-stone-500">{{ $restock->updated_at->translatedFormat('j M Y') }}</div>
-                                    @elseif ($restock->status === App\Enums\RestockStatus::Pending)
-                                        <span class="text-xs text-stone-500">Menunggu owner</span>
-                                    @else
-                                        <span class="text-xs text-stone-400">–</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+    <div class="order-detail order-detail--task">
+        <section id="pengajuan" class="restock-list" aria-labelledby="restocks-heading">
+            <div class="order-section__head">
+                <h2 id="restocks-heading">{{ $incoming->isNotEmpty() ? 'Pengajuan lain' : 'Pengajuan' }}</h2>
             </div>
-        @endif
-    </section>
 
-    {{ $restocks->links() }}
+            @if ($restocks->isNotEmpty() || $search !== '')
+                <x-product-search :action="route('admin.restocks.index').'#pengajuan'" :value="$search" />
+            @endif
+            @if ($search !== '')
+                <p class="product-search__result" role="status">{{ $restocks->total() }} pengajuan cocok dengan “{{ $search }}”. <a href="{{ route('admin.restocks.index') }}#pengajuan">Hapus pencarian</a></p>
+            @endif
+
+            @if ($restocks->isEmpty() && $search !== '')
+                <p class="order-section__empty">Tidak ada pengajuan untuk produk itu. Coba kata yang lebih pendek, misalnya “gayo”.</p>
+            @elseif ($restocks->isEmpty())
+                <p class="order-section__empty">{{ $incoming->isNotEmpty() ? 'Tidak ada pengajuan lain.' : 'Belum ada pengajuan restok.' }}</p>
+            @else
+                <ul>
+                    @foreach ($restocks as $restock)
+                        <li>
+                            <div class="restock-list__name">
+                                <strong>{{ $restock->product->name }}</strong>
+                                <span>{{ $restock->supplier->name }}</span>
+                                <span class="restock-meta">Diajukan {{ $restock->requestedBy->name }}, {{ $restock->created_at->translatedFormat('j M Y') }}</span>
+                            </div>
+                            <strong class="restock-list__amount figure"><x-kg :value="$restock->requested_kg" /></strong>
+                            <div class="restock-list__status">
+                                <x-restock-status :status="$restock->status" />
+                                @if ($restock->status === App\Enums\RestockStatus::Received)
+                                    <span class="restock-meta"><x-kg :value="$restock->received_kg" /> diterima, {{ $restock->updated_at->translatedFormat('j M Y') }}</span>
+                                @elseif ($restock->status === App\Enums\RestockStatus::Rejected && $restock->approvedBy)
+                                    <span class="restock-meta">Ditolak {{ $restock->approvedBy->name }}</span>
+                                @endif
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+
+            <x-panel-pagination :paginator="$restocks" />
+        </section>
+
+        <section id="ajukan" class="restock-form" aria-labelledby="request-heading">
+            <h2 id="request-heading">Ajukan restok</h2>
+
+            @if ($products->isEmpty())
+                <p>Belum ada produk. <a href="{{ route('admin.products.create') }}">Tambah produk</a> dulu sebelum mengajukan restok.</p>
+            @elseif ($suppliers->isEmpty())
+                <p>Belum ada supplier. <a href="{{ route('admin.suppliers.create') }}">Tambah supplier</a> dulu sebelum mengajukan restok.</p>
+            @else
+                @php
+                    $selectedProductId = (int) old('product_id', $selectedProductId);
+                    $selectedSupplierId = (int) old('supplier_id');
+                    $formatKg = fn (string $kg): string => Illuminate\Support\Number::format((float) $kg, maxPrecision: 2, locale: 'id').' kg';
+                    $stockNote = function (App\Models\Product $product) use ($formatKg): string {
+                        $runningRestock = $product->restockRequests->first();
+
+                        return 'Stok '.$formatKg($product->stock_kg).($product->isLowStock() ? ', menipis.' : '.')
+                            .($runningRestock ? ' Restok '.$formatKg($runningRestock->requested_kg).' masih berjalan.' : '');
+                    };
+                    $selectedProduct = $products->firstWhere('id', $selectedProductId);
+                    [$lowStockProducts, $otherProducts] = $products->partition(fn (App\Models\Product $product): bool => $product->isLowStock());
+                @endphp
+                <form method="POST" action="{{ route('admin.restocks.store') }}" novalidate>
+                    @csrf
+
+                    <div class="field">
+                        <label for="product_id" class="field__label">Produk</label>
+                        <div @class(['field__control', 'is-invalid' => $errors->has('product_id')])>
+                            <select id="product_id" name="product_id" class="field__input" required data-stock-select data-product-picker aria-describedby="product_id-desc" @error('product_id') aria-invalid="true" @enderror>
+                                <option value="" data-stock-note="" @selected(! $selectedProduct)>Pilih produk</option>
+                                @foreach (['Stok menipis' => $lowStockProducts, 'Stok aman' => $otherProducts] as $groupLabel => $groupProducts)
+                                    @if ($groupProducts->isNotEmpty())
+                                        <optgroup label="{{ $groupLabel }}">
+                                            @foreach ($groupProducts as $product)
+                                                <option value="{{ $product->id }}" @selected($selectedProductId === $product->id) data-stock-note="{{ $stockNote($product) }}" data-stock="{{ $formatKg($product->stock_kg) }}" data-origin="{{ $product->origin }}">{{ $product->name }}</option>
+                                            @endforeach
+                                        </optgroup>
+                                    @endif
+                                @endforeach
+                            </select>
+                        </div>
+                        <div id="product_id-desc">
+                            @error('product_id')
+                                <p class="field__error" role="alert">{{ $message }}</p>
+                            @enderror
+                            <p class="field__hint" aria-live="polite" data-stock-note-output>{{ $selectedProduct ? $stockNote($selectedProduct) : '' }}</p>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="supplier_id" class="field__label">Supplier</label>
+                        <div @class(['field__control', 'is-invalid' => $errors->has('supplier_id')])>
+                            <select id="supplier_id" name="supplier_id" class="field__input" required @error('supplier_id') aria-invalid="true" aria-describedby="supplier_id-desc" @enderror>
+                                <option value="" @selected(! $selectedSupplierId)>Pilih supplier</option>
+                                @foreach ($suppliers as $supplier)
+                                    <option value="{{ $supplier->id }}" @selected($selectedSupplierId === $supplier->id)>{{ $supplier->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @error('supplier_id')
+                            <p id="supplier_id-desc" class="field__error" role="alert">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <x-site.field name="requested_kg" label="Jumlah" type="number" required min="0.01" step="0.01" inputmode="decimal" placeholder="Contoh: 500">
+                        <span class="field__suffix">kg</span>
+                    </x-site.field>
+
+                    <p class="field__hint">Dikirim ke owner untuk disetujui. Stok baru bertambah setelah barang datang dan penerimaannya dicatat.</p>
+
+                    <button type="submit" @class(['btn', 'btn--dark' => $incoming->isNotEmpty(), 'btn--primary' => $incoming->isEmpty()])>Kirim pengajuan</button>
+                </form>
+            @endif
+        </section>
+    </div>
 </x-layouts.panel>
