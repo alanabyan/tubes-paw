@@ -43,6 +43,25 @@ class ProductPrice extends Model
     }
 
     /**
+     * Masa berlaku harga, misalnya "Sejak 5 Des 2026, 09.10" atau "1 Des sampai 5 Des 2026".
+     */
+    public function periodLabel(): string
+    {
+        $from = $this->effective_from;
+        $to = $this->effective_to;
+
+        if ($to === null) {
+            return 'Sejak '.$from->translatedFormat('j M Y, H.i');
+        }
+
+        if ($from->isSameDay($to)) {
+            return $from->translatedFormat('j M Y, H.i').' sampai '.$to->translatedFormat('H.i');
+        }
+
+        return $from->translatedFormat($from->isSameYear($to) ? 'j M' : 'j M Y').' sampai '.$to->translatedFormat('j M Y');
+    }
+
+    /**
      * @return BelongsTo<Product, $this>
      */
     public function product(): BelongsTo

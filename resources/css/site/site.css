@@ -914,7 +914,7 @@ body.site:has(> .panel) { background: linear-gradient(var(--color-soft), var(--c
     .order-table__action { grid-row: 4 / span 2; }
     .order-table__action .btn { padding-inline: var(--space-sm); }
 }
-.panel-pagination { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding-top: 20px; color: var(--color-muted); font-size: var(--step-sm); }
+.panel-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); padding-top: 20px; color: var(--color-muted); font-size: var(--step-sm); }
 .panel-pagination__links { display: flex; gap: var(--space-xs); }
 
 /* Detail pesanan: langkah, tindakan sekarang, barang, data pendukung */
@@ -1033,7 +1033,7 @@ body.site:has(> .panel) { background: linear-gradient(var(--color-soft), var(--c
 .photo-button input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 0; }
 .panel-form__wide { grid-column: 1 / -1; }
 .panel-form__buttons { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
-.panel-form select.field__input { padding-inline: var(--space-sm) var(--space-xs); margin-inline-end: var(--space-xs); cursor: pointer; }
+:is(.panel-form, .price-history) select.field__input { padding-inline: var(--space-sm) var(--space-xs); margin-inline-end: var(--space-xs); cursor: pointer; }
 .panel-check { display: flex; align-items: flex-start; gap: var(--space-sm); cursor: pointer; }
 .panel-check input { flex: none; width: 20px; height: 20px; margin: var(--space-3xs) 0 0; accent-color: var(--color-focus); }
 .panel-check input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
@@ -1067,6 +1067,44 @@ body.site:has(> .panel) { background: linear-gradient(var(--color-soft), var(--c
 .movement-list__qty.is-in { color: var(--color-success); }
 .movement-list__note { grid-column: 1 / -1; font-size: var(--step-sm); overflow-wrap: anywhere; }
 .movement-list__meta { grid-column: 1 / -1; color: var(--color-muted); font-size: var(--step-xs); }
+
+/* Harga: satu baris satu harga, riwayat di kartu krem */
+.price-list { container-type: inline-size; }
+.price-table { width: 100%; border-collapse: collapse; }
+.price-table thead tr { border-bottom: 1px solid var(--color-ink); }
+.price-table th { padding: 0 20px var(--space-xs) 0; color: var(--color-muted); font-size: var(--step-xs); font-weight: 500; text-align: start; white-space: nowrap; }
+.price-table tbody tr { border-bottom: 1px solid var(--color-hairline); }
+.price-table tbody tr:last-child { border-bottom: 0; }
+.price-table td { padding: 14px 20px 14px 0; vertical-align: middle; }
+.price-table :is(th, td):last-child { width: 1px; padding-inline-end: 0; }
+.price-table .is-num { text-align: end; white-space: nowrap; }
+.price-table__name > * { display: block; }
+.price-table__name strong { font-weight: 600; }
+.price-table__name > span:not(.badge) { color: var(--color-muted); font-size: var(--step-sm); }
+.price-table__name .badge { width: fit-content; margin-top: var(--space-2xs); }
+.price-table__new form { display: grid; grid-template-columns: 168px auto; align-items: center; gap: var(--space-xs) var(--space-sm); margin: 0; }
+.price-table__new .field__input { width: 100%; padding-inline-start: var(--space-xs); }
+.price-table__new .field__error { grid-column: 1 / -1; max-width: 260px; }
+.price-history { min-width: 0; padding: var(--space-lg); border-radius: var(--radius-card); background: var(--color-soft); }
+.price-history h2 { margin-bottom: var(--space-md); font: 600 var(--text-title)/1.4 var(--font-display); }
+.price-history__empty { margin-top: var(--space-lg); color: var(--color-muted); }
+.price-history__list { margin: var(--space-lg) 0 0; padding: 0; border-top: 1px solid var(--color-ink); list-style: none; }
+.price-history__list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-sm); padding-block: 14px; border-bottom: 1px solid var(--color-rule); }
+.price-history__list li:last-child { border-bottom: 0; }
+.price-history__list strong { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.price-history__list li.is-past strong { color: var(--color-muted); font-weight: 500; }
+.price-history__list div > span { display: block; color: var(--color-muted); font-size: var(--step-xs); }
+.price-history__value { text-align: end; white-space: nowrap; }
+.price-history__list .price-history__value .badge { width: fit-content; margin: var(--space-2xs) 0 0 auto; color: var(--color-ink); }
+@container (max-width: 600px) {
+    .price-table, .price-table tbody { display: block; }
+    .price-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .price-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-sm) var(--space-md); padding-block: var(--space-md); }
+    .price-table td, .price-table td:last-child { width: auto; padding: 0; }
+    .price-table__current::after { content: " per kg"; color: var(--color-muted); font-size: var(--step-sm); }
+    .price-table__new { grid-column: 1 / -1; }
+    .price-table__new form { grid-template-columns: minmax(0, 240px) auto; justify-content: start; }
+}
 
 /* Tabel panel: kepala kecil sentence case, angka rata kanan */
 .panel-table__scroll { overflow-x: auto; }

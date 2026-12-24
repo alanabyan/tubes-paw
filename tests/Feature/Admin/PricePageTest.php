@@ -68,7 +68,31 @@ class PricePageTest extends TestCase
         $this->assertSame('2026-12-15 09:30:00', $product->prices()->where('price_per_kg', 150_000)->sole()->effective_to->toDateTimeString());
 
         $this->get(route('admin.prices.index'))
-            ->assertSeeInOrder(['Riwayat harga', '165.000', '+', '15.000', '15 Des 2026, 09:30', 'Berlaku', 'Rina Admin', '150.000', 'Harga awal', '1 Des 2026, 10:00', '15 Des 2026, 09:30']);
+            ->assertSeeInOrder(['Riwayat harga', 'Sejak 15 Des 2026, 09.30', 'Diubah Rina Admin', '165.000', '+', '15.000', 'Berlaku', '1 Des sampai 15 Des 2026', 'Dicatat sistem', '150.000', 'Harga awal']);
+    }
+
+    public function test_price_with_thousand_separators_is_accepted(): void
+    {
+        $product = $this->productWithPrice(150_000);
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.prices.update', $product), ['price_per_kg' => '1.165.000'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1_165_000, $product->fresh()->price_per_kg);
+    }
+
+    public function test_price_replaced_on_the_same_day_shows_hours(): void
+    {
+        Carbon::setTestNow('2026-12-15 09:10:00');
+        $product = $this->productWithPrice(150_000);
+
+        Carbon::setTestNow('2026-12-15 11:05:00');
+        app(UpdateProductPrice::class)->handle($product, 155_000, $this->admin);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.prices.index'))
+            ->assertSee('15 Des 2026, 09.10 sampai 11.05');
     }
 
     public function test_price_decrease_is_shown_as_negative_change(): void
@@ -97,7 +121,7 @@ class PricePageTest extends TestCase
         $other = $this->productWithPrice(90_000);
         $bag = 'price'.$product->id;
 
-        foreach (['0', '-5000', '150000.5', 'abc', ''] as $invalid) {
+        foreach (['0', '-5000', '150000.5', '150.00', '1650.000', 'abc', ''] as $invalid) {
             $this->actingAs($this->admin)
                 ->from(route('admin.prices.index'))
                 ->patch(route('admin.prices.update', $product), ['price_per_kg' => $invalid])

@@ -33,7 +33,7 @@ class PriceController extends Controller
             ->when($filteredProductId, fn ($query, int $productId) => $query->where('product_id', $productId))
             ->latest('effective_from')
             ->latest('id')
-            ->paginate(20)
+            ->paginate(8)
             ->withQueryString();
 
         return view('admin.prices.index', [

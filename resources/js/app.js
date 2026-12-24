@@ -556,3 +556,7 @@ if (cart) {
         }
     });
 }
+
+if (document.querySelector('[data-price-form]')) {
+    import('./price-form.js');
+}

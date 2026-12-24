@@ -22,6 +22,13 @@ class UpdatePriceRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->errorBag = self::errorBagFor((int) $this->route('product')?->id);
+
+        $price = $this->input('price_per_kg');
+
+        // Kolomnya menampilkan titik ribuan ("165.000"). Selain pola itu dibiarkan supaya ditolak validasi.
+        if (is_string($price) && preg_match('/^\d{1,3}(\.\d{3})+$/', $price)) {
+            $this->merge(['price_per_kg' => str_replace('.', '', $price)]);
+        }
     }
 
     public static function errorBagFor(int $productId): string
