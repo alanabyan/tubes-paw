@@ -104,6 +104,6 @@ class CustomerJourneyTest extends TestCase
         // Owner melihat penjualan lunas itu di grafik.
         $this->actingAs(User::factory()->owner()->create())
             ->get(route('owner.dashboard'))
-            ->assertSeeInOrder(['Omzet barang', '5.000.000', 'Biji kopi terjual', '50 kg', 'Pesanan lunas', '1']);
+            ->assertSeeInOrder(['Omzet barang', '5.000.000', 'terjual', '50 kg', 'pesanan lunas', '1']);
     }
 }

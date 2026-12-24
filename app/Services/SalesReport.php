@@ -27,7 +27,7 @@ class SalesReport
      *     period: SalesPeriod,
      *     from: Carbon,
      *     buckets: list<array{label: string, start: string, revenue: int, kg: float, orders: int}>,
-     *     products: list<array{name: string, revenue: int, kg: float}>,
+     *     products: list<array{id: int, name: string, revenue: int, kg: float}>,
      *     totals: array{revenue: int, kg: float, orders: int}
      * }
      */
@@ -56,9 +56,10 @@ class SalesReport
             ];
         })->values()->all();
 
-        $products = $rows->groupBy('product_name')
-            ->map(fn (Collection $items, string $name): array => [
-                'name' => $name,
+        $products = $rows->groupBy('product_id')
+            ->map(fn (Collection $items, int $productId): array => [
+                'id' => $productId,
+                'name' => $items->first()['product_name'],
                 'revenue' => (int) $items->sum('subtotal'),
                 'kg' => (float) $items->sum('qty_kg'),
             ])
@@ -80,7 +81,7 @@ class SalesReport
     }
 
     /**
-     * @return Collection<int, array{order_id: int, product_name: string, qty_kg: float, subtotal: int, paid_at: Carbon}>
+     * @return Collection<int, array{order_id: int, product_id: int, product_name: string, qty_kg: float, subtotal: int, paid_at: Carbon}>
      */
     private function soldItems(Carbon $from, ?Product $product): Collection
     {
@@ -92,12 +93,13 @@ class SalesReport
             ->whereIn('orders.status', OrderStatus::sold())
             ->when($product, fn ($query, Product $product) => $query->where('order_items.product_id', $product->id))
             ->whereRaw("({$paidAt}) >= ?", [PaymentStatus::Paid->value, $from->toDateTimeString()])
-            ->select(['order_items.order_id', 'order_items.qty_kg', 'order_items.subtotal', 'products.name as product_name'])
+            ->select(['order_items.order_id', 'order_items.product_id', 'order_items.qty_kg', 'order_items.subtotal', 'products.name as product_name'])
             ->selectRaw("({$paidAt}) as paid_at", [PaymentStatus::Paid->value])
             ->toBase()
             ->get()
             ->map(fn (object $row): array => [
                 'order_id' => (int) $row->order_id,
+                'product_id' => (int) $row->product_id,
                 'product_name' => (string) $row->product_name,
                 'qty_kg' => (float) $row->qty_kg,
                 'subtotal' => (int) $row->subtotal,

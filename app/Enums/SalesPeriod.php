@@ -23,6 +23,18 @@ enum SalesPeriod: string
     }
 
     /**
+     * Satuan satu kelompok, mis. "Omzet per hari".
+     */
+    public function unit(): string
+    {
+        return match ($this) {
+            self::Daily => 'hari',
+            self::Weekly => 'minggu',
+            self::Monthly => 'bulan',
+        };
+    }
+
+    /**
      * Banyaknya kelompok yang ditampilkan, termasuk kelompok berjalan.
      */
     public function bucketCount(): int

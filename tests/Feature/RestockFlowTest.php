@@ -207,7 +207,7 @@ class RestockFlowTest extends TestCase
 
         $this->actingAs($this->owner)
             ->get(route('owner.dashboard'))
-            ->assertSee('1 pengajuan restok menunggu persetujuan Anda');
+            ->assertSee('1 restok menunggu persetujuan Anda');
     }
 
     public function test_admin_cannot_approve_and_owner_cannot_submit_or_receive(): void

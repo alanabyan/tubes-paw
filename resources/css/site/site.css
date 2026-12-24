@@ -780,12 +780,84 @@ body.site:has(> .panel) { background: linear-gradient(var(--color-soft), var(--c
 .bar-chart__hit:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; }
 .bar-chart__day:nth-child(-n + 2) .bar-chart__tip { left: 0; translate: 0 4px; }
 .bar-chart__day:nth-child(n + 6) .bar-chart__tip { left: auto; right: 0; translate: 0 4px; }
-.week-sales__table summary { width: fit-content; padding-block: var(--space-2xs); color: var(--color-brown); font-size: var(--step-sm); font-weight: 500; cursor: pointer; }
-.week-sales__table summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 2px; }
-.week-sales__table[open] summary { margin-bottom: var(--space-sm); }
+:is(.week-sales__table, .sales-card__table) summary { width: fit-content; padding-block: var(--space-2xs); color: var(--color-brown); font-size: var(--step-sm); font-weight: 500; cursor: pointer; }
+:is(.week-sales__table, .sales-card__table) summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 2px; }
+:is(.week-sales__table, .sales-card__table)[open] summary { margin-bottom: var(--space-sm); }
+
+/* Dashboard owner: omzet di kartu krem, penjualan dan stok per produk, restok yang menunggu */
+.sales-filter { display: grid; grid-template-columns: 240px 260px auto; align-items: end; gap: var(--space-sm); }
+.sales-filter .btn { min-height: 48px; }
+.sales-filter .field__input { padding-inline: var(--space-sm) var(--space-xs); margin-inline-end: var(--space-xs); cursor: pointer; }
+.sales-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); padding: var(--space-lg) 32px; border-radius: var(--radius-card); background: var(--color-soft); }
+.sales-card__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-md) var(--space-xl); }
+.sales-card__label { font: 400 var(--step-sm)/1.43 var(--font-body); color: var(--color-muted); }
+.sales-card__label a { display: inline-block; margin-inline-start: var(--space-xs); color: var(--color-ink); font-weight: 500; }
+.sales-card__total { font: 600 clamp(1.75rem, 1.35rem + 2.2vw, 3.25rem)/1.2 var(--font-display); overflow-wrap: anywhere; }
+.sales-card__facts { display: flex; flex-wrap: wrap; gap: var(--space-sm) 32px; margin: 0; }
+.sales-card__facts div { display: flex; flex-direction: column-reverse; text-align: end; }
+.sales-card__facts dt { color: var(--color-muted); font-size: var(--step-sm); line-height: 1.43; }
+.sales-card__facts dd { margin: 0; font: 600 var(--text-title)/1.4 var(--font-display); white-space: nowrap; }
+.sales-card__current::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 2px; background: var(--color-brand); }
+.sales-card__chart { position: relative; height: 230px; min-width: 0; }
+.sales-card__empty { padding-block: var(--space-md); color: var(--color-muted); }
+
+.owner-desk { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--space-xl); }
+.owner-desk.has-approvals { grid-template-columns: minmax(0, 1fr) 320px; }
+.product-sales { min-width: 0; container-type: inline-size; }
+.product-sales__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-md); padding-bottom: var(--space-xs); }
+.product-sales__head h2, .approval-card h2 { font: 600 var(--text-title)/1.4 var(--font-display); }
+.product-sales__empty { color: var(--color-muted); }
+.product-sales__table { width: 100%; border-collapse: collapse; font-size: var(--step-sm); line-height: 1.43; }
+.product-sales__table th { padding: var(--space-xs) 0 var(--space-xs) var(--space-md); color: var(--color-muted); font-size: var(--step-xs); font-weight: 500; text-align: start; }
+.product-sales__table td { padding: 10px 0 10px var(--space-md); border-top: 1px solid var(--color-hairline); }
+.product-sales__table :is(th, td):first-child { padding-inline-start: 0; }
+.product-sales__table .is-num { text-align: end; white-space: nowrap; }
+.product-sales__table small { display: block; color: var(--color-muted); font-size: var(--step-xs); line-height: 1.333; }
+.product-sales__product > * { display: inline-block; vertical-align: middle; }
+.product-sales__product > :last-child { max-width: calc(100% - 56px); }
+.product-sales__product :is(img, .product-sales__blank) { width: 40px; height: 40px; margin-inline-end: var(--space-sm); border-radius: 8px; background: var(--color-soft); object-fit: cover; }
+.product-sales__product a { font-weight: 500; }
+.product-sales__product a:hover, .is-selected .product-sales__product a { text-decoration: underline; text-underline-offset: 3px; }
+.product-sales__product a:focus-visible, .sales-card__label a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 2px; }
+.product-sales .is-selected td { background: var(--color-soft); }
+.product-sales .is-selected td:first-child { box-shadow: -8px 0 0 var(--color-soft); }
+.product-sales .is-selected td:last-child { box-shadow: 8px 0 0 var(--color-soft); }
+.product-sales__share { width: 22%; white-space: nowrap; }
+.product-sales__bar { display: inline-block; width: calc((100% - 44px) * var(--share)); height: 8px; margin-inline-end: var(--space-2xs); border-radius: var(--radius-pill); background: var(--color-brown); vertical-align: middle; }
+.product-sales__revenue { font-weight: 500; }
+.product-sales__stock.is-low, .product-sales__stock.is-low small { color: var(--color-error); font-weight: 600; }
+@container (max-width: 700px) {
+    .product-sales__table, .product-sales__table tbody { display: block; }
+    .product-sales__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .product-sales__table tr { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: var(--space-sm); padding-block: var(--space-sm); border-top: 1px solid var(--color-hairline); }
+    .product-sales__table td { padding: 0; border: 0; }
+    .product-sales__product { display: contents; }
+    .product-sales__product > :last-child { max-width: none; }
+    .product-sales__product :is(img, .product-sales__blank) { grid-row: 1 / span 2; margin: 0; }
+    .product-sales__revenue { grid-column: 3; grid-row: 1; }
+    .product-sales__kg { grid-column: 3; grid-row: 2; color: var(--color-muted); }
+    .product-sales__kg::before { content: "terjual "; }
+    .product-sales__share { grid-column: 2; grid-row: 2; width: auto; align-self: center; }
+    .product-sales__stock.is-num { grid-column: 2 / -1; grid-row: 3; text-align: start; white-space: normal; }
+    .product-sales__stock::before { content: "Stok "; }
+    .product-sales__stock small { display: inline; font-size: inherit; text-transform: lowercase; }
+    .product-sales__stock small::before { content: ", "; }
+    .product-sales .is-selected { background: var(--color-soft); }
+    .product-sales .is-selected td:is(td, :first-child, :last-child) { background: none; box-shadow: none; }
+}
+
+.approval-card { display: grid; gap: var(--space-md); padding: var(--space-lg); border: 1px solid var(--color-accent); border-radius: var(--radius-card); background: var(--color-soft); }
+.approval-card ul { margin: 0; padding: 0; list-style: none; }
+.approval-card li { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-content: center; column-gap: var(--space-sm); padding-block: var(--space-sm); border-top: 1px solid var(--color-rule); }
+.approval-card li:last-child { padding-bottom: 0; }
+.approval-card img { grid-row: 1 / span 2; width: 48px; height: 48px; border-radius: 8px; object-fit: cover; }
+.approval-card li p { grid-column: 2; }
+.approval-card__name { display: flex; justify-content: space-between; gap: var(--space-sm); font-weight: 600; }
+.approval-card__name .figure { white-space: nowrap; }
+.approval-card__stock, .approval-card__more { color: var(--color-muted); font-size: var(--step-sm); line-height: 1.43; }
 
 /* Tautan teks di panel: bergaris bawah supaya tidak terbaca sebagai teks biasa */
-:is(.panel-head__back, .order-list__filter, .order-section__head, .order-facts, .courier-log) a, a.work-group__more { text-decoration: underline; text-underline-offset: 3px; }
+:is(.sales-card__label, .panel-head__back, .order-list__filter, .order-section__head, .order-facts, .courier-log) a, a.work-group__more { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Pesanan: tab, pencarian, dan tabel yang menjadi baris bertumpuk di layar sempit */
 .order-search { display: grid; grid-template-columns: 280px 200px auto; align-items: end; gap: var(--space-sm); }
@@ -901,11 +973,16 @@ body.site:has(> .panel) { background: linear-gradient(var(--color-soft), var(--c
 .panel-table .is-num { text-align: end; white-space: nowrap; }
 
 @media (max-width: 75rem) {
-    .panel { grid-template-columns: 212px minmax(0, 1fr); }
+    .panel { grid-template-columns: 220px minmax(0, 1fr); }
+    .panel-nav__link { gap: var(--space-xs); }
     .panel-side { padding-inline: var(--space-sm); }
     .panel-main { padding-inline: 28px; }
     .desk { grid-template-columns: minmax(0, 1fr); }
     .stock-notice { display: flex; }
+    .owner-desk.has-approvals { grid-template-columns: minmax(0, 1fr); }
+    .approval-card { order: -1; }
+    .sales-filter { grid-template-columns: 240px 240px auto; }
+    .sales-card__facts div { text-align: start; }
     .order-detail { grid-template-columns: minmax(0, 1fr) 260px; column-gap: var(--space-xl); }
     .order-search { grid-template-columns: minmax(0, 220px) 180px auto; }
     .week-sales { grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-lg); }
@@ -935,6 +1012,13 @@ body.site:has(> .panel) { background: linear-gradient(var(--color-soft), var(--c
     .panel-head__actions:has(.order-search) { width: 100%; }
     .order-search { grid-template-columns: minmax(0, 1fr) auto; }
     .order-search > .field:first-of-type { grid-column: 1 / -1; }
+    .panel-head__actions:has(.sales-filter) { width: 100%; }
+    .sales-filter { grid-template-columns: minmax(0, 1fr); }
+    .sales-card { padding: 20px var(--space-md); }
+    .sales-card__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm) var(--space-md); width: 100%; }
+    .sales-card__facts div:first-child { grid-column: 1 / -1; }
+    .sales-card__chart { height: 200px; }
+    .approval-card { padding: 20px var(--space-md); }
     .order-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-md); }
     .order-action { padding: 20px var(--space-md); }
     .order-action__form { grid-template-columns: minmax(0, 1fr); }
@@ -946,7 +1030,7 @@ body.site:has(> .panel) { background: linear-gradient(var(--color-soft), var(--c
     .panel .btn--sm { min-height: 44px; }
     .panel-account__button { width: 44px; height: 44px; }
     .bell__head button { min-height: 44px; }
-    .work-group__more, .week-sales__table summary { padding-block: var(--space-sm); }
+    .work-group__more, .week-sales__table summary, .sales-card__table summary { padding-block: var(--space-sm); }
 }
 @media (max-height: 34rem) and (min-width: 60.01rem) {
     .panel-side { position: relative; top: auto; height: auto; }

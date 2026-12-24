@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\SalesPeriod;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Number;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -16,8 +17,9 @@ class SalesCsv
 
     /**
      * @param  array{
+     *     period: SalesPeriod,
      *     buckets: list<array{label: string, start: string, revenue: int, kg: float, orders: int}>,
-     *     products: list<array{name: string, revenue: int, kg: float}>,
+     *     products: list<array{id: int, name: string, revenue: int, kg: float}>,
      *     totals: array{revenue: int, kg: float, orders: int}
      * }  $report  Hasil SalesReport::build().
      */
@@ -27,10 +29,16 @@ class SalesCsv
             $output = fopen('php://output', 'w');
             fwrite($output, "\xEF\xBB\xBF");
 
-            $this->row($output, ['Tanggal', 'Pesanan lunas', 'Terjual (kg)', 'Omzet barang (Rp)']);
+            [$dateHeading, $dateFormat] = match ($report['period']) {
+                SalesPeriod::Daily => ['Tanggal', 'j F Y'],
+                SalesPeriod::Weekly => ['Minggu mulai', 'j F Y'],
+                SalesPeriod::Monthly => ['Bulan', 'F Y'],
+            };
+
+            $this->row($output, [$dateHeading, 'Pesanan lunas', 'Terjual (kg)', 'Omzet barang (Rp)']);
             foreach ($report['buckets'] as $bucket) {
                 $this->row($output, [
-                    Carbon::parse($bucket['start'])->translatedFormat('j F Y'),
+                    Carbon::parse($bucket['start'])->translatedFormat($dateFormat),
                     $bucket['orders'],
                     $this->kg($bucket['kg']),
                     $bucket['revenue'],

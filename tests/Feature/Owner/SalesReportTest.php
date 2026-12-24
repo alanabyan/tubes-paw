@@ -113,8 +113,8 @@ class SalesReportTest extends TestCase
 
         $all = app(SalesReport::class)->build(SalesPeriod::Daily);
         $this->assertSame([
-            ['name' => 'Robusta Lampung', 'revenue' => 18_000_000, 'kg' => 200.0],
-            ['name' => 'Arabika Gayo', 'revenue' => 9_000_000, 'kg' => 60.0],
+            ['id' => $this->robusta->id, 'name' => 'Robusta Lampung', 'revenue' => 18_000_000, 'kg' => 200.0],
+            ['id' => $this->gayo->id, 'name' => 'Arabika Gayo', 'revenue' => 9_000_000, 'kg' => 60.0],
         ], $all['products']);
 
         $onlyGayo = app(SalesReport::class)->build(SalesPeriod::Daily, $this->gayo);
@@ -129,11 +129,10 @@ class SalesReportTest extends TestCase
             ->get(route('owner.dashboard'))
             ->assertOk()
             ->assertSee('Penjualan')
-            ->assertSeeInOrder(['Omzet barang', '27.000.000', 'Biji kopi terjual', '260 kg', 'Pesanan lunas', '1'])
-            ->assertSee('data-sales-chart="revenue"', false)
-            ->assertSee('data-sales-chart="products"', false)
-            ->assertSee('Lihat sebagai tabel')
-            ->assertSeeInOrder(['Robusta Lampung', '200 kg', 'Arabika Gayo', '60 kg']);
+            ->assertSeeInOrder(['Omzet barang', '27.000.000', 'hari ini', 'terjual', '260 kg', 'pesanan lunas', '1'])
+            ->assertSee('data-sales-chart', false)
+            ->assertSee('Lihat angka lengkap')
+            ->assertSeeInOrder(['data-product-sales', 'Robusta Lampung', '67%', '200 kg', 'Arabika Gayo', '33%', '60 kg'], false);
     }
 
     public function test_owner_can_filter_by_period_and_product(): void
@@ -144,13 +143,55 @@ class SalesReportTest extends TestCase
             ->get(route('owner.dashboard', ['periode' => 'bulanan', 'produk' => $this->gayo->id]))
             ->assertOk()
             ->assertSee('<option value="bulanan" selected>', false)
-            ->assertSee('Omzet per bulan')
-            ->assertSee('9.000.000')
-            ->assertDontSee('data-sales-chart="products"', false);
+            ->assertSee('omzet per bulan')
+            ->assertSeeInOrder(['Omzet Arabika Gayo', '9.000.000', 'bulan ini'])
+            // Tabel produk tetap membandingkan semua produk.
+            ->assertSeeInOrder(['data-product-sales', 'Robusta Lampung', '67%', 'Arabika Gayo', '33%'], false);
 
         $this->get(route('owner.dashboard', ['periode' => 'bukan-periode']))
             ->assertOk()
             ->assertSee('<option value="harian" selected>', false);
+    }
+
+    public function test_product_table_shows_stock_of_every_product(): void
+    {
+        $this->sale('2026-12-15 09:00:00', [[$this->robusta, 200, 18_000_000]]);
+        $this->gayo->forceFill(['stock_kg' => 120, 'min_stock_kg' => 150])->save();
+        $this->robusta->forceFill(['stock_kg' => 2000, 'min_stock_kg' => 300])->save();
+        Product::factory()->create(['name' => 'Bajawa Lama', 'is_active' => false, 'stock_kg' => 5, 'min_stock_kg' => 0]);
+
+        $this->actingAs(User::factory()->owner()->create())
+            ->get(route('owner.dashboard'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'data-product-sales',
+                'Robusta Lampung', '100%', '2.000 kg', 'batas 300 kg',
+                'Arabika Gayo', '0%', '120 kg', 'Menipis, batas 150 kg',
+                'Bajawa Lama', 'nonaktif', '5 kg',
+            ], false);
+    }
+
+    public function test_owner_exports_the_filtered_sales_as_csv(): void
+    {
+        $this->sale('2026-12-15 09:00:00', [[$this->gayo, 60, 9_000_000], [$this->robusta, 200, 18_000_000]]);
+
+        $response = $this->actingAs(User::factory()->owner()->create())
+            ->get(route('owner.sales.export', ['periode' => 'bulanan', 'produk' => $this->gayo->id]))
+            ->assertOk()
+            ->assertDownload('penjualan-fakoe-kopi-bulanan-arabika-gayo-2026-01-01-sampai-2026-12-15.csv');
+
+        $csv = $response->streamedContent();
+        $this->assertStringContainsString('Bulan;"Pesanan lunas"', $csv);
+        $this->assertStringContainsString('"Desember 2026";1;60;9000000', $csv);
+        $this->assertStringContainsString('Total;1;60;9000000', $csv);
+        $this->assertStringNotContainsString('Robusta Lampung', $csv);
+    }
+
+    public function test_admin_cannot_export_owner_sales(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('owner.sales.export'))
+            ->assertForbidden();
     }
 
     public function test_empty_state_when_there_are_no_sales(): void

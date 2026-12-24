@@ -25,7 +25,7 @@ class RoleAccessTest extends TestCase
         $this->actingAs(User::factory()->owner()->create())
             ->get(route('owner.dashboard'))
             ->assertOk()
-            ->assertSee('Dashboard Owner');
+            ->assertSee('Omzet barang');
     }
 
     public function test_admin_cannot_open_owner_dashboard(): void
@@ -64,8 +64,7 @@ class RoleAccessTest extends TestCase
             ->assertSee('Arabika Gayo')
             ->assertSee('1.200 kg')
             ->assertSee('165.000')
-            ->assertSee('Menipis')
-            ->assertSee('1 menipis');
+            ->assertSee('Menipis, batas 150 kg');
     }
 
     public function test_menu_shows_only_links_for_the_users_role(): void

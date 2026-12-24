@@ -1,141 +1,182 @@
-<x-layouts.panel title="Dashboard Owner">
-    <p class="text-sm text-stone-600">Halo, {{ auth()->user()->name }}. Berikut ringkasan penjualan dan stok.</p>
+@php
+    $period = $report['period'];
+    $totals = $report['totals'];
+    $hasSales = $totals['orders'] > 0;
+    $current = $report['buckets'][count($report['buckets']) - 1];
+    $currentLabel = $period === App\Enums\SalesPeriod::Daily ? 'hari ini' : $period->unit().' ini';
+    $topShare = $productSales->max('share') ?: 1;
+    $rangeFrom = $report['from']->translatedFormat($report['from']->isSameYear(now()) ? 'j F' : 'j F Y');
+    $filters = array_filter(['periode' => $period === App\Enums\SalesPeriod::Daily ? null : $period->value, 'produk' => $selectedProduct?->id]);
+    $formatKg = fn ($value): string => Illuminate\Support\Number::format((float) $value, maxPrecision: 2, locale: 'id').' kg';
+    $formatShare = fn (float $share): string => $share > 0 && $share < 0.01 ? '<1%' : round($share * 100).'%';
+@endphp
 
-    @if ($pendingRestockCount > 0)
-        <a href="{{ route('owner.restocks.index') }}" class="flex items-center justify-between gap-3 rounded-2xl bg-amber-50 p-5 ring-1 ring-amber-200 transition hover:bg-amber-100">
-            <span class="font-semibold text-amber-900">{{ $pendingRestockCount }} pengajuan restok menunggu persetujuan Anda</span>
-            <span class="text-sm font-medium text-amber-800">Tinjau &rarr;</span>
-        </a>
-    @endif
-
-    @php
-        $period = $report['period'];
-        $totals = $report['totals'];
-        $hasSales = $totals['orders'] > 0;
-        $rangeLabel = $report['from']->translatedFormat('j M Y').' – '.now()->translatedFormat('j M Y');
-    @endphp
-
-    <section class="flex flex-col gap-5" aria-labelledby="sales-heading" data-sales-report>
-        <div class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h2 id="sales-heading" class="text-lg font-semibold text-kopi-950">Penjualan</h2>
-                <p class="text-sm text-stone-500">{{ $rangeLabel }} · pesanan lunas, menurut waktu bayar</p>
-            </div>
-
-            {{-- Satu baris filter untuk semua grafik di bawahnya. --}}
-            <form method="GET" action="{{ route('owner.dashboard') }}" class="flex flex-wrap items-end gap-3">
-                <div class="flex flex-col gap-1">
-                    <label for="periode" class="text-xs font-medium text-stone-600">Periode</label>
-                    <select id="periode" name="periode" class="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-kopi-500 focus:ring-2 focus:ring-kopi-200">
+{{-- Dashboard owner (desain Figma "Dashboard Pemilik"): omzet dan grafiknya, penjualan serta stok per produk, restok yang menunggu. --}}
+<x-layouts.panel title="Dashboard" heading="Penjualan" :subtitle="$rangeFrom.' sampai '.now()->translatedFormat('j F Y')">
+    <x-slot:actions>
+        <form method="GET" action="{{ route('owner.dashboard') }}" class="sales-filter">
+            <div class="field">
+                <label for="periode" class="field__label">Periode</label>
+                <div class="field__control">
+                    <select id="periode" name="periode" class="field__input">
                         @foreach ($periods as $option)
                             <option value="{{ $option->value }}" @selected($option === $period)>{{ $option->label() }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="flex flex-col gap-1">
-                    <label for="produk" class="text-xs font-medium text-stone-600">Produk</label>
-                    <select id="produk" name="produk" class="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-kopi-500 focus:ring-2 focus:ring-kopi-200">
+            </div>
+            <div class="field">
+                <label for="produk" class="field__label">Produk</label>
+                <div class="field__control">
+                    <select id="produk" name="produk" class="field__input">
                         <option value="">Semua produk</option>
                         @foreach ($products as $product)
                             <option value="{{ $product->id }}" @selected($selectedProduct?->is($product))>{{ $product->name }}</option>
                         @endforeach
                     </select>
                 </div>
-                <button type="submit" class="rounded-lg bg-kopi-800 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-kopi-900">Tampilkan</button>
-            </form>
+            </div>
+            <button type="submit" class="btn btn--secondary">Tampilkan</button>
+        </form>
+    </x-slot:actions>
+
+    <section class="sales-card" aria-labelledby="revenue-heading" data-sales-report>
+        <div class="sales-card__head">
+            <div>
+                <h2 id="revenue-heading" class="sales-card__label">
+                    Omzet {{ $selectedProduct?->name ?? 'barang' }}, belum termasuk ongkir
+                    @if ($selectedProduct)
+                        <a href="{{ route('owner.dashboard', Arr::except($filters, 'produk')) }}">Lihat semua produk</a>
+                    @endif
+                </h2>
+                <p class="sales-card__total figure"><x-rupiah :value="$totals['revenue']" /></p>
+            </div>
+            <dl class="sales-card__facts" data-sales-totals>
+                <div>
+                    <dt class="sales-card__current">{{ $currentLabel }}</dt>
+                    <dd class="figure"><x-rupiah :value="$current['revenue']" /></dd>
+                </div>
+                <div>
+                    <dt>terjual</dt>
+                    <dd class="figure">{{ $formatKg($totals['kg']) }}</dd>
+                </div>
+                <div>
+                    <dt>pesanan lunas</dt>
+                    <dd class="figure">{{ Illuminate\Support\Number::format($totals['orders'], locale: 'id') }}</dd>
+                </div>
+            </dl>
         </div>
 
-        <dl class="grid gap-3 sm:grid-cols-3" data-sales-totals>
-            <div class="rounded-2xl bg-white p-5 ring-1 ring-kopi-100">
-                <dt class="text-sm text-stone-500">Omzet barang</dt>
-                <dd class="mt-1 text-2xl font-semibold text-kopi-950"><x-rupiah :value="$totals['revenue']" class="[font-variant-numeric:normal]" /></dd>
+        @if ($hasSales)
+            <div class="sales-card__chart">
+                <canvas data-sales-chart role="img" aria-label="Grafik batang omzet per {{ $period->unit() }}. Angka lengkap ada di tabel di bawah grafik."></canvas>
             </div>
-            <div class="rounded-2xl bg-white p-5 ring-1 ring-kopi-100">
-                <dt class="text-sm text-stone-500">Biji kopi terjual</dt>
-                <dd class="mt-1 text-2xl font-semibold text-kopi-950"><x-kg :value="$totals['kg']" class="[font-variant-numeric:normal]" /></dd>
-            </div>
-            <div class="rounded-2xl bg-white p-5 ring-1 ring-kopi-100">
-                <dt class="text-sm text-stone-500">Pesanan lunas</dt>
-                <dd class="mt-1 text-2xl font-semibold text-kopi-950">{{ Illuminate\Support\Number::format($totals['orders'], locale: 'id') }}</dd>
-            </div>
-        </dl>
+            <script type="application/json" data-sales-data>@json(['buckets' => $report['buckets']])</script>
 
-        @if (! $hasSales)
-            <p class="rounded-2xl bg-white px-5 py-10 text-center text-sm text-stone-500 ring-1 ring-kopi-100">
-                Belum ada penjualan lunas pada periode ini{{ $selectedProduct ? ' untuk '.$selectedProduct->name : '' }}.
-            </p>
-        @else
-            <div @class(['grid gap-5', 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' => ! $selectedProduct])>
-                <figure class="flex flex-col gap-3 rounded-2xl bg-white p-5 ring-1 ring-kopi-100">
-                    <figcaption>
-                        <span class="font-semibold text-kopi-950">Omzet per {{ ['harian' => 'hari', 'mingguan' => 'minggu', 'bulanan' => 'bulan'][$period->value] }}</span>
-                        @if ($selectedProduct)
-                            <span class="text-sm text-stone-500">· {{ $selectedProduct->name }}</span>
-                        @endif
-                    </figcaption>
-                    <div class="relative h-72">
-                        <canvas data-sales-chart="revenue" role="img" aria-label="Grafik batang omzet per {{ $period->value }}. Angka lengkap ada di tabel di bawah."></canvas>
-                    </div>
-                </figure>
-
-                @unless ($selectedProduct)
-                    <figure class="flex flex-col gap-3 rounded-2xl bg-white p-5 ring-1 ring-kopi-100">
-                        <figcaption class="font-semibold text-kopi-950">Terjual per produk (kg)</figcaption>
-                        <div class="relative" style="height: {{ max(160, count($report['products']) * 44 + 40) }}px">
-                            <canvas data-sales-chart="products" role="img" aria-label="Grafik batang kg terjual per produk. Angka lengkap ada di tabel di bawah."></canvas>
-                        </div>
-                    </figure>
-                @endunless
-            </div>
-
-            <script type="application/json" data-sales-data>@json(['buckets' => $report['buckets'], 'products' => $report['products']])</script>
-
-            <details class="rounded-2xl bg-white ring-1 ring-kopi-100">
-                <summary class="cursor-pointer px-5 py-3 text-sm font-medium text-kopi-800">Lihat sebagai tabel</summary>
-                <div class="grid gap-5 px-5 pb-5 lg:grid-cols-2">
-                    <table class="w-full text-left text-sm" data-sales-table="buckets">
-                        <thead class="text-xs uppercase tracking-wide text-stone-500">
+            <details class="sales-card__table">
+                <summary>Lihat angka lengkap</summary>
+                <div class="panel-table__scroll">
+                    <table class="panel-table" data-sales-table>
+                        <thead>
                             <tr>
-                                <th scope="col" class="py-2 font-medium">Periode</th>
-                                <th scope="col" class="py-2 text-right font-medium">Pesanan</th>
-                                <th scope="col" class="py-2 text-right font-medium">Kg</th>
-                                <th scope="col" class="py-2 text-right font-medium">Omzet</th>
+                                <th scope="col">{{ Str::ucfirst($period->unit()) }}</th>
+                                <th scope="col" class="is-num">Pesanan</th>
+                                <th scope="col" class="is-num">Terjual</th>
+                                <th scope="col" class="is-num">Omzet</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-kopi-100 tabular-nums">
+                        <tbody>
                             @foreach (array_reverse($report['buckets']) as $bucket)
                                 <tr>
-                                    <td class="py-1.5">{{ $bucket['label'] }}</td>
-                                    <td class="py-1.5 text-right">{{ $bucket['orders'] }}</td>
-                                    <td class="py-1.5 text-right"><x-kg :value="$bucket['kg']" /></td>
-                                    <td class="py-1.5 text-right"><x-rupiah :value="$bucket['revenue']" /></td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-
-                    <table class="w-full self-start text-left text-sm" data-sales-table="products">
-                        <thead class="text-xs uppercase tracking-wide text-stone-500">
-                            <tr>
-                                <th scope="col" class="py-2 font-medium">Produk</th>
-                                <th scope="col" class="py-2 text-right font-medium">Kg</th>
-                                <th scope="col" class="py-2 text-right font-medium">Omzet</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-kopi-100 tabular-nums">
-                            @foreach ($report['products'] as $row)
-                                <tr>
-                                    <td class="py-1.5">{{ $row['name'] }}</td>
-                                    <td class="py-1.5 text-right"><x-kg :value="$row['kg']" /></td>
-                                    <td class="py-1.5 text-right"><x-rupiah :value="$row['revenue']" /></td>
+                                    <td>{{ $bucket['label'] }}</td>
+                                    <td class="is-num figure">{{ $bucket['orders'] }}</td>
+                                    <td class="is-num figure">{{ $formatKg($bucket['kg']) }}</td>
+                                    <td class="is-num figure"><x-rupiah :value="$bucket['revenue']" /></td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
             </details>
+        @else
+            <p class="sales-card__empty">Belum ada penjualan lunas pada periode ini{{ $selectedProduct ? ' untuk '.$selectedProduct->name : '' }}. Grafik terisi setelah pembayaran masuk.</p>
         @endif
     </section>
 
-    <x-stock-table :products="$products" />
+    <div @class(['owner-desk', 'has-approvals' => $pendingRestockCount > 0])>
+        <section class="product-sales" aria-labelledby="products-heading">
+            <div class="product-sales__head">
+                <h2 id="products-heading">Penjualan dan stok per produk</h2>
+                <a href="{{ route('owner.sales.export', $filters) }}" class="btn btn--secondary btn--sm" download>Ekspor ke Excel</a>
+            </div>
+
+            @if ($productSales->isEmpty())
+                <p class="product-sales__empty">Belum ada produk.</p>
+            @else
+                <table class="product-sales__table" data-product-sales>
+                    <thead>
+                        <tr>
+                            <th scope="col">Produk</th>
+                            <th scope="col">Porsi omzet</th>
+                            <th scope="col" class="is-num">Terjual</th>
+                            <th scope="col" class="is-num">Omzet</th>
+                            <th scope="col" class="is-num">Stok</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($productSales as $row)
+                            @php
+                                $product = $row['product'];
+                            @endphp
+                            <tr @class(['is-selected' => $selectedProduct?->is($product)])>
+                                <td class="product-sales__product">
+                                    @if ($product->thumbnailUrl())
+                                        <img src="{{ $product->thumbnailUrl() }}" width="40" height="40" alt="" loading="lazy">
+                                    @else
+                                        <span class="product-sales__blank" aria-hidden="true"></span>
+                                    @endif
+                                    <span>
+                                        <a href="{{ route('owner.dashboard', [...$filters, 'produk' => $product->id]) }}" title="Lihat grafik {{ $product->name }}">{{ $product->name }}</a>
+                                        <small>{{ $product->type->label() }}, <x-rupiah :value="$product->price_per_kg" /> per kg{{ $product->is_active ? '' : ', nonaktif' }}</small>
+                                    </span>
+                                </td>
+                                <td class="product-sales__share">
+                                    @if ($row['share'] > 0)
+                                        <span class="product-sales__bar" style="--share: {{ round($row['share'] / $topShare, 4) }}" aria-hidden="true"></span>
+                                    @endif
+                                    <span class="figure">{{ $formatShare($row['share']) }}</span>
+                                </td>
+                                <td class="product-sales__kg is-num figure">{{ $formatKg($row['kg']) }}</td>
+                                <td class="product-sales__revenue is-num figure"><x-rupiah :value="$row['revenue']" /></td>
+                                <td @class(['product-sales__stock is-num figure', 'is-low' => $product->isLowStock()])>
+                                    {{ $formatKg($product->stock_kg) }}<small>{{ $product->isLowStock() ? 'Menipis, batas' : 'batas' }} {{ $formatKg($product->min_stock_kg) }}</small>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+        </section>
+
+        @if ($pendingRestockCount > 0)
+            <section class="approval-card" aria-labelledby="approval-heading" data-pending-restocks>
+                <h2 id="approval-heading">{{ $pendingRestockCount }} restok menunggu persetujuan Anda</h2>
+                <ul>
+                    @foreach ($pendingRestocks as $restock)
+                        <li>
+                            @if ($restock->product->thumbnailUrl())
+                                <img src="{{ $restock->product->thumbnailUrl() }}" width="48" height="48" alt="">
+                            @endif
+                            <p class="approval-card__name"><span>{{ $restock->product->name }}</span> <span class="figure">{{ $formatKg($restock->requested_kg) }}</span></p>
+                            <p class="approval-card__stock">Stok {{ $formatKg($restock->product->stock_kg) }}, {{ $restock->product->isLowStock() ? 'di bawah batas' : 'batas' }} {{ $formatKg($restock->product->min_stock_kg) }}</p>
+                        </li>
+                    @endforeach
+                </ul>
+                @if ($pendingRestockCount > $pendingRestocks->count())
+                    <p class="approval-card__more">dan {{ $pendingRestockCount - $pendingRestocks->count() }} pengajuan lainnya</p>
+                @endif
+                <a href="{{ route('owner.restocks.index') }}" class="btn btn--primary btn--block">Tinjau pengajuan</a>
+            </section>
+        @endif
+    </div>
 </x-layouts.panel>

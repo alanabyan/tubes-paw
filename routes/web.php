@@ -96,6 +96,7 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:owner')->prefix('owner')->name('owner.')->group(function () {
         Route::get('/dashboard', Owner\DashboardController::class)->name('dashboard');
+        Route::get('/dashboard/penjualan.csv', Owner\SalesExportController::class)->name('sales.export');
 
         Route::get('/restok', [Owner\RestockController::class, 'index'])->name('restocks.index');
         Route::patch('/restok/{restock}/setujui', [Owner\RestockController::class, 'approve'])->name('restocks.approve');
