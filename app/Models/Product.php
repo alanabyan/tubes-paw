@@ -215,10 +215,12 @@ class Product extends Model
 
     /**
      * Stok sebagai kelipatan batas minimum, atau null bila produk tidak punya batas minimum.
+     *
+     * `$incomingKg` ikut dihitung untuk melihat stok setelah barang datang.
      */
-    public function stockRatio(): ?float
+    public function stockRatio(float $incomingKg = 0): ?float
     {
-        return $this->min_stock_kg > 0 ? $this->stock_kg / $this->min_stock_kg : null;
+        return $this->min_stock_kg > 0 ? ($this->stock_kg + $incomingKg) / $this->min_stock_kg : null;
     }
 
     /**
@@ -229,9 +231,17 @@ class Product extends Model
      */
     public static function stockGaugeScale(Collection $products): int
     {
-        $highestRatio = $products->max(fn (Product $product): ?float => $product->stockRatio()) ?? 0;
+        return self::gaugeScaleFor($products->map(fn (Product $product): ?float => $product->stockRatio()));
+    }
 
-        return (int) min(self::MAX_GAUGE_SCALE, max(2, ceil($highestRatio)));
+    /**
+     * Skala takaran untuk sekumpulan kelipatan batas minimum dari `stockRatio()`.
+     *
+     * @param  Collection<int, float|null>  $ratios
+     */
+    public static function gaugeScaleFor(Collection $ratios): int
+    {
+        return (int) min(self::MAX_GAUGE_SCALE, max(2, ceil($ratios->max() ?? 0)));
     }
 
     /**

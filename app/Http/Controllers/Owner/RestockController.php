@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Owner;
 use App\Actions\DecideRestockRequest;
 use App\Enums\RestockStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Product;
 use App\Models\RestockRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,9 +20,19 @@ class RestockController extends Controller
     {
         $with = ['product', 'supplier', 'requestedBy', 'approvedBy'];
 
+        $pending = RestockRequest::query()->with($with)->where('status', RestockStatus::Pending)->oldest('id')->get();
+
         return view('owner.restocks.index', [
-            'pending' => RestockRequest::query()->with($with)->where('status', RestockStatus::Pending)->oldest('id')->get(),
-            'history' => RestockRequest::query()->with($with)->where('status', '!=', RestockStatus::Pending)->latest('updated_at')->paginate(20),
+            'pending' => $pending,
+            'stockScale' => Product::gaugeScaleFor(
+                $pending->toBase()->map(fn (RestockRequest $restock): ?float => $restock->product->stockRatio((float) $restock->requested_kg)),
+            ),
+            'history' => RestockRequest::query()
+                ->with($with)
+                ->whereNot('status', RestockStatus::Pending)
+                ->latest('updated_at')
+                ->latest('id')
+                ->paginate(10),
         ]);
     }
 

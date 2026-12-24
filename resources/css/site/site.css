@@ -1158,6 +1158,58 @@ body.site:has(> .panel) { background: linear-gradient(var(--color-soft), var(--c
 .restock-form .btn { justify-self: start; }
 .restock-form p a { text-decoration: underline; text-underline-offset: 3px; }
 
+/* Persetujuan restok (owner): keputusan di kartu krem, riwayat di tabel */
+.restock-decisions { container-type: inline-size; margin: 0; padding: 0 var(--space-lg); border-radius: var(--radius-card); background: var(--color-soft); list-style: none; }
+.restock-decisions li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: var(--space-md) var(--space-xl); padding-block: var(--space-lg); }
+.restock-decisions li + li { border-top: 1px solid var(--color-rule); }
+.restock-decisions h2 { font: 600 var(--text-title)/1.4 var(--font-display); overflow-wrap: anywhere; }
+.restock-decisions__name h2 + p { font-weight: 500; }
+.restock-decisions__change { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-md); }
+.restock-decisions__change > span { font-size: var(--step-sm); }
+.restock-decisions__change strong { font-weight: 600; }
+.restock-decisions .stock-gauge__bar { --now: var(--color-brown); height: 8px; margin-block: 10px; background: linear-gradient(to right, var(--now) calc(var(--fill) * 100%), var(--color-brand) 0 calc(var(--after) * 100%), color-mix(in srgb, var(--color-rule) 45%, var(--color-soft)) 0); }
+.restock-decisions .stock-gauge__bar.is-low { --now: var(--color-error); }
+.restock-decisions .stock-gauge__min { height: 18px; background: var(--color-ink); box-shadow: 0 0 0 2px var(--color-soft); }
+.restock-decisions__actions { display: flex; gap: var(--space-xs); }
+.restock-decisions__actions form { margin: 0; }
+@container (max-width: 860px) {
+    .restock-decisions li { grid-template-columns: minmax(0, 1fr) auto; }
+    .restock-decisions__stock { grid-column: 1 / -1; grid-row: 2; }
+}
+@container (max-width: 520px) {
+    .restock-decisions li { grid-template-columns: minmax(0, 1fr); }
+    .restock-decisions__actions { grid-row: 3; }
+    .restock-decisions__actions form, .restock-decisions__actions .btn { flex: 1; width: 100%; }
+}
+.restock-history { container-type: inline-size; }
+.restock-history h2 { font: 600 var(--text-title)/1.4 var(--font-display); }
+.restock-history table { width: 100%; border-collapse: collapse; }
+.restock-history thead tr { border-bottom: 1px solid var(--color-ink); }
+.restock-history th { padding: var(--space-md) var(--space-xl) var(--space-xs) 0; color: var(--color-muted); font-size: var(--step-xs); font-weight: 500; text-align: start; white-space: nowrap; }
+.restock-history td { padding: 14px var(--space-xl) 14px 0; }
+.restock-history :is(th, td):last-child { padding-inline-end: 0; }
+.restock-history .is-num { text-align: end; white-space: nowrap; }
+.restock-history tbody tr { border-bottom: 1px solid var(--color-hairline); }
+.restock-history tbody tr:last-child { border-bottom: 0; }
+.restock-history__name > * { display: block; overflow-wrap: anywhere; }
+.restock-history__name strong { font-weight: 600; }
+.restock-history__name span { color: var(--color-muted); font-size: var(--step-sm); }
+.restock-history .badge { white-space: nowrap; }
+@container (max-width: 760px) {
+    .restock-history table, .restock-history tbody { display: block; }
+    .restock-history thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .restock-history tbody { margin-top: var(--space-sm); border-top: 1px solid var(--color-ink); }
+    .restock-history tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2xs) var(--space-md); padding-block: var(--space-md); }
+    .restock-history td { padding: 0; }
+    .restock-history__requested { align-self: start; font-weight: 600; }
+    .restock-history__status { grid-column: 1; grid-row: 2; }
+    .restock-history__received { grid-column: 2; grid-row: 2; font-size: var(--step-sm); }
+    .restock-history__received.is-empty { display: none; }
+    .restock-history__received::after { content: " diterima"; }
+    .restock-history__owner { grid-column: 1 / -1; color: var(--color-muted); font-size: var(--step-xs); }
+    .restock-history__owner::before { content: "Diputuskan "; }
+}
+
 /* Supplier: baris daftar, form tambah dan ubah terbuka di dalamnya */
 .supplier-list { container-type: inline-size; }
 .supplier-list ul { margin: 0; padding: 0; border-top: 1px solid var(--color-ink); list-style: none; }
@@ -1251,7 +1303,7 @@ body.site:has(> .panel) { background: linear-gradient(var(--color-soft), var(--c
     .approval-card { padding: 20px var(--space-md); }
     .order-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-md); }
     .order-action { padding: 20px var(--space-md); }
-    .restock-incoming { padding-inline: var(--space-md); }
+    .restock-incoming, .restock-decisions { padding-inline: var(--space-md); }
     .restock-incoming li { padding-block: 20px; }
     .restock-incoming .btn { padding-inline: var(--space-md); }
     .panel-form__group { grid-template-columns: minmax(0, 1fr); }

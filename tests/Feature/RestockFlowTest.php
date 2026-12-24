@@ -248,12 +248,43 @@ class RestockFlowTest extends TestCase
         $this->actingAs($this->owner)
             ->get(route('owner.restocks.index'))
             ->assertOk()
-            ->assertSee('Menunggu keputusan (1)')
+            ->assertSee('1 pengajuan menunggu keputusan')
             ->assertSee('Robusta Dampit');
 
         $this->actingAs($this->owner)
             ->get(route('owner.dashboard'))
             ->assertSee('1 restok menunggu persetujuan Anda');
+    }
+
+    public function test_owner_sees_what_approval_does_to_the_stock(): void
+    {
+        $flores = Product::factory()->create(['stock_kg' => 120, 'min_stock_kg' => 150]);
+        $this->pendingRestock(['product_id' => $flores->id, 'requested_kg' => 330]);
+        $unlimited = Product::factory()->create(['stock_kg' => 0, 'min_stock_kg' => 0]);
+        $this->pendingRestock(['product_id' => $unlimited->id, 'requested_kg' => 100]);
+        $critical = Product::factory()->create(['stock_kg' => 10, 'min_stock_kg' => 500]);
+        $this->pendingRestock(['product_id' => $critical->id, 'requested_kg' => 50]);
+
+        // Skala 3 kali batas minimum: 120/150 = 0,8 dan 450/150 = 3.
+        $this->actingAs($this->owner)
+            ->get(route('owner.restocks.index'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                '120 kg', '450 kg', '--fill: 0.2667; --after: 1; --min: 0.3333', 'stok sedang menipis',
+                '100 kg', '--fill: 0; --after: 1;', 'Tanpa batas minimum',
+                '60 kg', 'tetap menipis setelah restok',
+            ], false);
+    }
+
+    public function test_owner_page_without_pending_requests_shows_only_the_history(): void
+    {
+        $this->pendingRestock(['status' => RestockStatus::Received, 'received_kg' => 480.5, 'approved_by' => $this->owner->id]);
+
+        $this->actingAs($this->owner)
+            ->get(route('owner.restocks.index'))
+            ->assertSee('Tidak ada pengajuan yang menunggu keputusan.')
+            ->assertDontSee('data-restock-decision', false)
+            ->assertSeeInOrder(['Riwayat', '480,5 kg', 'Barang diterima', $this->owner->name]);
     }
 
     public function test_admin_cannot_approve_and_owner_cannot_submit_or_receive(): void
