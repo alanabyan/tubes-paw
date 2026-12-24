@@ -1,84 +1,111 @@
+@php
+    $hasFilter = $filters['q'] !== '' || $filters['status'] || $filters['tipe'];
+    $tabUrl = fn (App\Enums\OrderTab $target): string => route('admin.orders.index', array_filter([
+        'tab' => $target === App\Enums\OrderTab::All ? null : $target->value,
+        'tipe' => $filters['tipe']?->value,
+        'q' => $filters['q'],
+    ]));
+@endphp
+
+{{-- Daftar pesanan (desain Figma "Pesanan · Daftar"): tab menurut siapa yang ditunggu, tombol hanya di baris yang perlu dikerjakan. --}}
 <x-layouts.panel title="Pesanan">
-    <form method="GET" action="{{ route('admin.orders.index') }}" class="flex flex-wrap items-end gap-3 rounded-2xl bg-white p-4 ring-1 ring-kopi-100" role="search">
-        <div class="flex min-w-56 flex-1 flex-col gap-1.5">
-            <label for="q" class="text-sm font-medium text-stone-700">Cari</label>
-            <input id="q" name="q" type="search" value="{{ $filters['q'] }}" placeholder="Kode, nama, atau no. HP"
-                class="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-kopi-500 focus:ring-2 focus:ring-kopi-200">
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-            <label for="status" class="text-sm font-medium text-stone-700">Status</label>
-            <select id="status" name="status" class="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-kopi-500 focus:ring-2 focus:ring-kopi-200">
-                <option value="">Semua status</option>
-                @foreach ($statuses as $status)
-                    <option value="{{ $status->value }}" @selected($filters['status'] === $status)>{{ $status->label() }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-            <label for="tipe" class="text-sm font-medium text-stone-700">Cara pengambilan</label>
-            <select id="tipe" name="tipe" class="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-kopi-500 focus:ring-2 focus:ring-kopi-200">
-                <option value="">Semua</option>
-                @foreach ($deliveryTypes as $type)
-                    <option value="{{ $type->value }}" @selected($filters['tipe'] === $type)>{{ $type->label() }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div class="flex gap-2">
-            <button type="submit" class="rounded-lg bg-kopi-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-kopi-900">Terapkan</button>
-            @if ($filters['q'] !== '' || $filters['status'] || $filters['tipe'])
-                <a href="{{ route('admin.orders.index') }}" class="rounded-lg px-3 py-2 text-sm font-medium text-stone-600 transition hover:bg-kopi-50">Reset</a>
+    <x-slot:actions>
+        <form method="GET" action="{{ route('admin.orders.index') }}" class="order-search" role="search">
+            @if ($tab !== App\Enums\OrderTab::All)
+                <input type="hidden" name="tab" value="{{ $tab->value }}">
             @endif
-        </div>
-    </form>
-
-    <section class="overflow-hidden rounded-2xl bg-white ring-1 ring-kopi-100">
-        @if ($orders->isEmpty())
-            <p class="px-5 py-10 text-center text-sm text-stone-500">
-                {{ $filters['q'] !== '' || $filters['status'] || $filters['tipe'] ? 'Tidak ada pesanan yang cocok dengan filter.' : 'Belum ada pesanan.' }}
-            </p>
-        @else
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-kopi-50 text-xs uppercase tracking-wide text-stone-500">
-                        <tr>
-                            <th scope="col" class="px-5 py-3 font-medium">Pesanan</th>
-                            <th scope="col" class="px-5 py-3 font-medium">Pemesan</th>
-                            <th scope="col" class="px-5 py-3 font-medium">Pengambilan</th>
-                            <th scope="col" class="px-5 py-3 text-right font-medium">Berat</th>
-                            <th scope="col" class="px-5 py-3 text-right font-medium">Total</th>
-                            <th scope="col" class="px-5 py-3 font-medium">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-kopi-100">
-                        @foreach ($orders as $order)
-                            <tr class="align-top" data-order-row="{{ $order->code }}">
-                                <td class="px-5 py-3">
-                                    <a href="{{ route('admin.orders.show', $order) }}" class="font-mono font-medium text-kopi-900 hover:underline">{{ $order->code }}</a>
-                                    <div class="text-xs text-stone-500">{{ $order->created_at->translatedFormat('j M Y, H:i') }}</div>
-                                </td>
-                                <td class="px-5 py-3">
-                                    <div class="text-stone-800">{{ $order->customer_name }}</div>
-                                    <div class="text-xs text-stone-500">{{ $order->phone }}</div>
-                                </td>
-                                <td class="px-5 py-3">
-                                    <div>{{ $order->delivery_type->label() }}</div>
-                                    @if ($order->delivery)
-                                        <div class="text-xs text-stone-500">Kurir: {{ $order->delivery->status->label() }}</div>
-                                    @endif
-                                </td>
-                                <td class="px-5 py-3 text-right whitespace-nowrap"><x-kg :value="$order->total_kg ?? 0" /></td>
-                                <td class="px-5 py-3 text-right whitespace-nowrap tabular-nums"><x-rupiah :value="$order->total" /></td>
-                                <td class="px-5 py-3"><x-order-status :order="$order" /></td>
-                            </tr>
+            <x-site.field name="q" label="Cari" type="search" :value="$filters['q']" placeholder="Kode, nama, atau no. HP" />
+            <div class="field">
+                <label for="tipe" class="field__label">Cara pengambilan</label>
+                <div class="field__control">
+                    <select id="tipe" name="tipe" class="field__input">
+                        <option value="">Semua</option>
+                        @foreach (App\Enums\DeliveryType::cases() as $type)
+                            <option value="{{ $type->value }}" @selected($filters['tipe'] === $type)>{{ $type->label() }}</option>
                         @endforeach
-                    </tbody>
-                </table>
+                    </select>
+                </div>
             </div>
-        @endif
-    </section>
+            <button type="submit" class="btn btn--secondary">Terapkan</button>
+        </form>
+    </x-slot:actions>
 
-    {{ $orders->links() }}
+    <div class="order-list">
+        <nav class="tabs" aria-label="Kelompok pesanan" data-scroll-tabs>
+            @foreach (App\Enums\OrderTab::cases() as $item)
+                <a href="{{ $tabUrl($item) }}" class="tabs__link" @if ($item === $tab) aria-current="page" @endif>
+                    {{ $item->label() }}
+                    @if ($tabCounts[$item->value] ?? 0)
+                        <span class="figure">{{ $tabCounts[$item->value] }}</span>
+                    @endif
+                </a>
+            @endforeach
+        </nav>
+
+        @if ($hasFilter)
+            <p class="order-list__filter">
+                {{ $orders->total() }} pesanan cocok{{ $filters['status'] ? ', status '.Str::lower($filters['status']->label()) : '' }}.
+                <a href="{{ route('admin.orders.index', $tab === App\Enums\OrderTab::All ? [] : ['tab' => $tab->value]) }}">Hapus filter</a>
+            </p>
+        @endif
+
+        @if ($orders->isEmpty())
+            <p class="order-list__empty">{{ $hasFilter ? 'Tidak ada pesanan yang cocok. Coba kata lain atau hapus filter.' : $tab->emptyMessage() }}</p>
+        @else
+            <table class="order-table">
+                <thead>
+                    <tr>
+                        <th scope="col"><span class="visually-hidden">Foto barang</span></th>
+                        <th scope="col">Pemesan</th>
+                        <th scope="col">Barang</th>
+                        <th scope="col">Pengambilan</th>
+                        <th scope="col" class="is-num">Total</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Tindakan</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($orders as $order)
+                        @php
+                            $photos = $order->items->map(fn ($item) => $item->product?->thumbnailUrl())->filter()->unique()->take(2);
+                            $distanceKm = $order->delivery?->distanceFromWarehouseKm();
+                            $action = $order->nextAdminAction();
+                        @endphp
+                        <tr data-order-row="{{ $order->code }}">
+                            <td class="order-table__photos">
+                                <span class="work-item__photos">
+                                    @foreach ($photos as $photo)
+                                        <img src="{{ $photo }}" width="48" height="48" alt="" loading="lazy">
+                                    @endforeach
+                                </span>
+                            </td>
+                            <td class="order-table__customer">
+                                <a href="{{ route('admin.orders.show', $order) }}" class="work-item__name">{{ $order->customer_name }}</a>
+                                <span class="order-table__meta">{{ $order->code }}, {{ $order->created_at->translatedFormat('j M, H.i') }}</span>
+                            </td>
+                            <td class="order-table__goods">
+                                <x-kg :value="$order->items->sum('qty_kg')" />
+                                <span class="order-table__meta">{{ $order->items->map(fn ($item) => $item->product?->name)->filter()->join(', ') }}</span>
+                            </td>
+                            <td class="order-table__delivery">
+                                {{ $order->delivery_type === App\Enums\DeliveryType::Pickup ? 'Ambil di tempat' : 'Antar' }}
+                                @if ($distanceKm !== null)
+                                    <span class="order-table__meta">{{ Illuminate\Support\Number::format($distanceKm, maxPrecision: 1, locale: 'id') }} km</span>
+                                @endif
+                            </td>
+                            <td class="order-table__total is-num"><x-rupiah :value="$order->total" /></td>
+                            <td class="order-table__status"><x-order-status :order="$order" /></td>
+                            <td class="order-table__action">
+                                @if ($action)
+                                    <a href="{{ route('admin.orders.show', $order) }}" class="btn btn--secondary btn--sm" aria-label="{{ $action }}, pesanan {{ $order->customer_name }}">{{ $action }}</a>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+
+        <x-panel-pagination :paginator="$orders" />
+    </div>
 </x-layouts.panel>

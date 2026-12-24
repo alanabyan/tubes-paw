@@ -74,8 +74,8 @@
                                     <a
                                         href="{{ route('admin.orders.show', $order) }}"
                                         @class(['btn', 'btn--sm', 'work-item__action', 'btn--primary' => $loop->first && $loop->parent->first, 'btn--secondary' => ! ($loop->first && $loop->parent->first)])
-                                        aria-label="{{ $task['action'] }}, pesanan {{ $order->customer_name }}"
-                                    >{{ $task['action'] }}</a>
+                                        aria-label="{{ $order->nextAdminAction() }}, pesanan {{ $order->customer_name }}"
+                                    >{{ $order->nextAdminAction() }}</a>
                                 </li>
                             @endforeach
                         </ul>

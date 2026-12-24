@@ -66,8 +66,8 @@ class CourierBookingTest extends TestCase
 
         $this->get(route('admin.orders.show', $this->order))
             ->assertSee('data-courier-quote', false)
-            ->assertSeeInOrder(['Dibayar pelanggan', '77.600', 'Biaya aktual sekarang', '90.000', 'Selisih', 'Lebih mahal', '12.400'])
-            ->assertSee('Harga berlaku sampai 10:05 WIB')
+            ->assertSeeInOrder(['12.400', 'lebih mahal dari yang dibayar pelanggan', 'Biaya sekarang', '90.000', 'Dibayar pelanggan', '77.600'])
+            ->assertSee('Harga berlaku sampai 10.05 WIB')
             ->assertSee('Pesan kurir sekarang');
 
         Http::assertSent(fn (Request $request): bool => $request['data']['serviceType'] === 'MPV'

@@ -90,17 +90,17 @@ class DashboardController extends Controller
      * Kelompokkan pesanan menurut tindakan yang ditunggu; kelompok kosong tidak ikut.
      *
      * @param  Collection<int, Order>  $orders
-     * @return list<array{label: string, action: string, count: int, filters: array<string, string>, waitsForAdmin: bool, orders: Collection<int, Order>}>
+     * @return list<array{label: string, count: int, filters: array<string, string>, waitsForAdmin: bool, orders: Collection<int, Order>}>
      */
     private static function orderTasks(Collection $orders): array
     {
         $tasks = [
             // Pesanan berstatus "dikirim" di sini pasti yang kurirnya gagal (Order::waitingForAdmin).
-            ['label' => 'Kurir batal, pesan ulang', 'action' => 'Pesan ulang kurir', 'status' => OrderStatus::Shipping, 'type' => null],
-            ['label' => 'Perlu pengembalian dana', 'action' => 'Kembalikan dana', 'status' => OrderStatus::NeedsRefund, 'type' => null],
-            ['label' => 'Pesan kurir', 'action' => 'Pesan kurir', 'status' => OrderStatus::Paid, 'type' => DeliveryType::Delivery],
-            ['label' => 'Siapkan untuk diambil', 'action' => 'Siapkan barang', 'status' => OrderStatus::Paid, 'type' => DeliveryType::Pickup],
-            ['label' => 'Menunggu diambil pelanggan', 'action' => 'Serahkan barang', 'status' => OrderStatus::ReadyForPickup, 'type' => null],
+            ['label' => 'Kurir batal, pesan ulang', 'status' => OrderStatus::Shipping, 'type' => null],
+            ['label' => 'Perlu pengembalian dana', 'status' => OrderStatus::NeedsRefund, 'type' => null],
+            ['label' => 'Pesan kurir', 'status' => OrderStatus::Paid, 'type' => DeliveryType::Delivery],
+            ['label' => 'Siapkan untuk diambil', 'status' => OrderStatus::Paid, 'type' => DeliveryType::Pickup],
+            ['label' => 'Menunggu diambil pelanggan', 'status' => OrderStatus::ReadyForPickup, 'type' => null],
         ];
 
         $groups = [];
@@ -119,7 +119,6 @@ class DashboardController extends Controller
 
             $groups[] = [
                 'label' => $task['label'],
-                'action' => $task['action'],
                 'count' => $matching->count(),
                 'filters' => array_filter(['status' => $task['status']->value, 'tipe' => $task['type']?->value]),
                 'waitsForAdmin' => $task['status'] !== OrderStatus::ReadyForPickup,

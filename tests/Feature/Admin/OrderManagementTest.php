@@ -76,6 +76,88 @@ class OrderManagementTest extends TestCase
             ->assertSee('FK-261214-WAIT1');
     }
 
+    public function test_each_order_belongs_to_exactly_one_tab_next_to_all(): void
+    {
+        $this->pickupOrder(OrderStatus::Paid, ['code' => 'FK-LUNAS']);
+        $this->pickupOrder(OrderStatus::NeedsRefund, ['code' => 'FK-REFUND']);
+        $this->courierOrder('FK-KURIRBATAL', DeliveryStatus::Canceled);
+        $this->courierOrder('FK-DIKIRIM', DeliveryStatus::OnGoing);
+        $this->pickupOrder(OrderStatus::PendingPayment, ['code' => 'FK-TUNGGU', 'expires_at' => now()->addHour()]);
+        $this->pickupOrder(OrderStatus::PendingPayment, ['code' => 'FK-LEWAT', 'expires_at' => now()->subMinute()]);
+        $this->pickupOrder(OrderStatus::Expired, ['code' => 'FK-KEDALUWARSA']);
+        $this->pickupOrder(OrderStatus::Failed, ['code' => 'FK-GAGAL']);
+        $this->pickupOrder(OrderStatus::ReadyForPickup, ['code' => 'FK-SIAP']);
+        $this->pickupOrder(OrderStatus::PickedUp, ['code' => 'FK-DIAMBIL']);
+        $this->pickupOrder(OrderStatus::Refunded, ['code' => 'FK-KEMBALI']);
+        $this->courierOrder('FK-SAMPAI', DeliveryStatus::Completed, OrderStatus::Delivered);
+
+        $expected = [
+            'perlu-dikerjakan' => ['FK-KURIRBATAL', 'FK-REFUND', 'FK-LUNAS'],
+            'menunggu-pembayaran' => ['FK-TUNGGU'],
+            'siap-diambil' => ['FK-SIAP'],
+            'sedang-dikirim' => ['FK-DIKIRIM'],
+            'selesai' => ['FK-SAMPAI', 'FK-KEMBALI', 'FK-DIAMBIL'],
+            'batal' => ['FK-GAGAL', 'FK-KEDALUWARSA', 'FK-LEWAT'],
+        ];
+
+        foreach ($expected as $tab => $codes) {
+            $response = $this->actingAs($this->admin)->get(route('admin.orders.index', ['tab' => $tab]))->assertOk();
+            $this->assertSame($codes, $response->viewData('orders')->pluck('code')->all(), $tab);
+        }
+
+        $response = $this->get(route('admin.orders.index', ['tab' => 'bukan-tab']))->assertOk();
+        $this->assertCount(12, $response->viewData('orders'));
+        $this->assertSame(
+            ['perlu-dikerjakan' => 3, 'menunggu-pembayaran' => 1, 'siap-diambil' => 1, 'sedang-dikirim' => 1],
+            $response->viewData('tabCounts'),
+        );
+    }
+
+    public function test_order_list_only_shows_an_action_where_the_admin_has_work(): void
+    {
+        $this->pickupOrder(OrderStatus::PickedUp, ['customer_name' => 'Budi Santoso']);
+        $this->courierOrder('FK-DIKIRIM', DeliveryStatus::OnGoing);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.orders.index'))
+            ->assertDontSee('Siapkan barang')
+            ->assertDontSee('Pesan ulang kurir');
+
+        $this->pickupOrder(OrderStatus::Paid);
+        $this->courierOrder('FK-KURIRBATAL', DeliveryStatus::Rejected);
+
+        $this->get(route('admin.orders.index'))
+            ->assertSee('Siapkan barang')
+            ->assertSeeInOrder(['Kurir ditolak', 'Pesan ulang kurir']);
+    }
+
+    public function test_tab_keeps_the_search_and_filter(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('admin.orders.index', ['tab' => 'selesai', 'tipe' => 'pickup', 'q' => 'budi']))
+            ->assertSee(route('admin.orders.index', ['tab' => 'batal', 'tipe' => 'pickup', 'q' => 'budi']))
+            ->assertSee('<input type="hidden" name="tab" value="selesai">', false)
+            ->assertSee('Tidak ada pesanan yang cocok.')
+            ->assertSee('Hapus filter');
+    }
+
+    public function test_order_detail_shows_the_current_step(): void
+    {
+        $order = $this->pickupOrder(OrderStatus::Paid);
+        $this->actingAs($this->admin)
+            ->get(route('admin.orders.show', $order))
+            ->assertSeeInOrder(['Pesanan dibuat', 'Lunas', 'aria-current="step"', 'Siapkan barang', 'Langkah sekarang', 'Diambil pelanggan'], false);
+
+        $failed = $this->courierOrder('FK-KURIRBATAL', DeliveryStatus::Canceled);
+        $this->get(route('admin.orders.show', $failed))
+            ->assertSeeInOrder(['Lunas', 'aria-current="step"', 'Pesan ulang kurir', 'Langkah sekarang', 'Sampai di pelanggan'], false);
+
+        $expired = $this->pickupOrder(OrderStatus::Expired);
+        $this->get(route('admin.orders.show', $expired))
+            ->assertDontSee('Langkah sekarang')
+            ->assertSee('Batas bayar lewat');
+    }
+
     public function test_order_detail_shows_customer_items_and_delivery(): void
     {
         $order = Order::factory()->paid()->delivery(77600)->create(['code' => 'FK-261214-SHIP1', 'customer_name' => 'Budi Santoso']);
@@ -158,7 +240,7 @@ class OrderManagementTest extends TestCase
         $this->assertSame($this->admin->id, $order->handled_by);
 
         $this->get(route('admin.orders.show', $order))
-            ->assertSee('Diserahkan 15 Desember 2026, 09:30 WIB oleh '.$this->admin->name);
+            ->assertSee('Diserahkan 15 Desember 2026, 09.30 WIB oleh '.$this->admin->name);
     }
 
     public function test_pickup_can_be_matched_by_phone(): void
@@ -286,6 +368,14 @@ class OrderManagementTest extends TestCase
             ->assertSeeInOrder(['Kurir batal, pesan ulang', 'Budi Santoso', 'Kurir dibatalkan', 'Pesan ulang kurir'])
             ->assertSee('data-work-count="admin.orders.index">1<', false)
             ->assertDontSee('Sari Dewi');
+    }
+
+    private function courierOrder(string $code, DeliveryStatus $courier, OrderStatus $status = OrderStatus::Shipping): Order
+    {
+        $order = Order::factory()->delivery()->create(['code' => $code, 'status' => $status]);
+        Delivery::factory()->for($order)->create(['status' => $courier]);
+
+        return $order;
     }
 
     /**

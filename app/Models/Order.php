@@ -105,6 +105,30 @@ class Order extends Model
     }
 
     /**
+     * Kurir Lalamove batal, ditolak, atau kedaluwarsa, sehingga harus dipesan ulang.
+     */
+    public function hasFailedCourier(): bool
+    {
+        return $this->status === OrderStatus::Shipping
+            && $this->delivery !== null
+            && in_array($this->delivery->status, DeliveryStatus::failed(), true);
+    }
+
+    /**
+     * Tindakan admin berikutnya untuk pesanan ini, atau null bila tidak ada yang perlu dikerjakan.
+     */
+    public function nextAdminAction(): ?string
+    {
+        return match ($this->status) {
+            OrderStatus::NeedsRefund => 'Kembalikan dana',
+            OrderStatus::Paid => $this->delivery_type === DeliveryType::Pickup ? 'Siapkan barang' : 'Pesan kurir',
+            OrderStatus::Shipping => $this->hasFailedCourier() ? 'Pesan ulang kurir' : null,
+            OrderStatus::ReadyForPickup => 'Serahkan barang',
+            default => null,
+        };
+    }
+
+    /**
      * @return HasMany<OrderItem, $this>
      */
     public function items(): HasMany

@@ -277,13 +277,14 @@ if (rowPreviewList && window.matchMedia('(hover: hover) and (pointer: fine)').ma
     window.addEventListener('scroll', hide, { passive: true });
 }
 
-// Panel di layar sempit: menu bisa digeser ke samping, jadi menu yang aktif digulir ke tempat yang terlihat.
-const panelNav = document.querySelector('[data-panel-nav]');
-const activePanelLink = panelNav?.querySelector('[aria-current="page"]');
+// Panel di layar sempit: menu dan tab bisa digeser ke samping, jadi yang aktif digulir ke tempat yang terlihat.
+document.querySelectorAll('[data-panel-nav], [data-scroll-tabs]').forEach((strip) => {
+    const activeLink = strip.querySelector('[aria-current="page"]');
 
-if (activePanelLink) {
-    panelNav.scrollLeft = activePanelLink.offsetLeft - (panelNav.clientWidth - activePanelLink.offsetWidth) / 2;
-}
+    if (activeLink) {
+        strip.scrollLeft = activeLink.offsetLeft - (strip.clientWidth - activeLink.offsetWidth) / 2;
+    }
+});
 
 // Peta checkout (Leaflet) hanya dimuat di halaman yang membutuhkannya.
 if (document.querySelector('[data-delivery-panel]')) {

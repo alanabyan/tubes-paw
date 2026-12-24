@@ -10,15 +10,18 @@ use App\Actions\QuoteCourier;
 use App\Actions\SyncPaymentStatus;
 use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
+use App\Enums\OrderTab;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PickUpOrderRequest;
 use App\Models\Order;
+use App\Services\OrderProgress;
 use App\Services\PaymentReceipt;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
 use Illuminate\View\View;
 
@@ -35,14 +38,15 @@ class OrderController extends Controller
 
     public function index(Request $request): View
     {
+        $tab = $request->enum('tab', OrderTab::class) ?? OrderTab::All;
         $status = $request->enum('status', OrderStatus::class);
         $deliveryType = $request->enum('tipe', DeliveryType::class);
         $search = trim($request->string('q')->value());
 
         return view('admin.orders.index', [
             'orders' => Order::query()
-                ->with('delivery')
-                ->withSum('items as total_kg', 'qty_kg')
+                ->with(['delivery', 'items.product'])
+                ->tap(fn (Builder $query) => $tab->apply($query))
                 ->when($status, fn (Builder $query, OrderStatus $status) => $query->where('status', $status))
                 ->when($deliveryType, fn (Builder $query, DeliveryType $type) => $query->where('delivery_type', $type))
                 ->when($search !== '', function (Builder $query) use ($search): void {
@@ -55,10 +59,26 @@ class OrderController extends Controller
                 ->latest('id')
                 ->paginate(20)
                 ->withQueryString(),
-            'statuses' => OrderStatus::cases(),
-            'deliveryTypes' => DeliveryType::cases(),
+            'tab' => $tab,
+            'tabCounts' => $this->tabCounts(),
             'filters' => ['status' => $status, 'tipe' => $deliveryType, 'q' => $search],
         ]);
+    }
+
+    /**
+     * Jumlah pesanan per tab yang masih berjalan, diambil dengan satu query.
+     *
+     * @return array<string, int>
+     */
+    private function tabCounts(): array
+    {
+        $counts = DB::query();
+
+        foreach (OrderTab::counted() as $tab) {
+            $counts->selectSub(Order::query()->tap(fn (Builder $query) => $tab->apply($query))->selectRaw('count(*)'), $tab->value);
+        }
+
+        return array_map(intval(...), (array) $counts->first());
     }
 
     public function show(Request $request, Order $order, SyncPaymentStatus $syncPaymentStatus): View
@@ -66,16 +86,19 @@ class OrderController extends Controller
         // Sama seperti halaman pelanggan: cadangan bila webhook Midtrans belum masuk.
         $syncPaymentStatus->handle($order);
 
+        $order->refresh()->load([
+            'items.product',
+            'delivery.bookedBy',
+            'delivery.trackingLogs' => fn ($query) => $query->latest('logged_at')->latest('id'),
+            'handledBy',
+            'paidPayment',
+            'payments' => fn ($query) => $query->latest('id'),
+        ]);
+
         return view('admin.orders.show', [
             'courierQuote' => $this->courierQuote($request, $order),
-            'order' => $order->refresh()->load([
-                'items.product',
-                'delivery.bookedBy',
-                'delivery.trackingLogs' => fn ($query) => $query->latest('logged_at')->latest('id'),
-                'handledBy',
-                'paidPayment',
-                'payments' => fn ($query) => $query->latest('id'),
-            ]),
+            'order' => $order,
+            'steps' => (new OrderProgress($order))->steps(),
         ]);
     }
 

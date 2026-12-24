@@ -1,3 +1,4 @@
+{{-- Slot opsional: back (tautan kembali di atas judul), badge (di samping judul), actions (di kanan). --}}
 @props(['title', 'heading' => null, 'subtitle' => null])
 
 @inject('panelWorkCounts', 'App\Services\PanelWorkCounts')
@@ -59,7 +60,13 @@
         <main class="panel-main">
             <div class="panel-head">
                 <div class="panel-head__text">
-                    <h1 class="panel-head__title">{{ $heading ?? $title }}</h1>
+                    @isset($back)
+                        <p class="panel-head__back">{{ $back }}</p>
+                    @endisset
+                    <div class="panel-head__heading">
+                        <h1 class="panel-head__title">{{ $heading ?? $title }}</h1>
+                        {{ $badge ?? '' }}
+                    </div>
                     @if ($subtitle)
                         <p class="panel-head__subtitle">{{ $subtitle }}</p>
                     @endif
