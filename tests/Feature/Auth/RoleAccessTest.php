@@ -16,7 +16,8 @@ class RoleAccessTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Dashboard Admin');
+            ->assertSee('<title>Dashboard', false)
+            ->assertSee('Antrean hari ini');
     }
 
     public function test_owner_can_open_owner_dashboard(): void
@@ -72,11 +73,11 @@ class RoleAccessTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get(route('admin.dashboard'))
             ->assertSee('Supplier')
-            ->assertDontSee('Persetujuan Restok');
+            ->assertDontSee('Persetujuan restok');
 
         $this->actingAs(User::factory()->owner()->create())
             ->get(route('owner.dashboard'))
-            ->assertSee('Persetujuan Restok')
+            ->assertSee('Persetujuan restok')
             ->assertDontSee('Supplier');
     }
 }

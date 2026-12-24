@@ -11,6 +11,9 @@
 /* Hallmark · waive 59 · section-gap 96px · the owner's Figma spacing between sections */
 /* Hallmark · waive 44c · hero 697px · the Figma hero ends on the photo; Biji kopi pilihan starts in view so the products show on the first screen */
 /* Hallmark · waive 85 · Sudah pesan form · Cek status pesanan with kode pesanan and email, an order lookup, not a sign-up */
+/* Hallmark · waive 80 · login__bean · the bean from the Fakoe Kopi logo, scattered behind the staff login at the owner's request, not a drawn illustration */
+/* Hallmark · app screen · panel internal (admin, pemilik) · nav: top bar, collapses under 60rem · signature: the Antrean hari ini queue, four order tasks with their counts */
+/* Hallmark · waive 82 · bar-chart · the 7-day omzet chart the owner asked for on the admin dashboard, real sums from paid orders with a table view beside it */
 /* Hallmark · waive 11 · product-card hover zoom 1.04 · the owner asked for a simple hover animation on the Biji kopi pilihan cards */
 /* Hallmark · waive 77 · cart-page empty state · the Keranjang page is a working screen; with an empty cart it holds only the empty note and Lihat biji kopi */
 /* Hallmark · dropped /?jenis=arabika, /?jenis=robusta, /produk/4, /produk/5 · the catalog moved to /biji-kopi, which keeps those links; the Beranda shows four products */
@@ -297,7 +300,7 @@ html:has(> body.site) { scroll-padding-top: calc(var(--nav-h) + var(--space-md))
 .cart-summary__total { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-md); padding-top: 20px; border-top: 1px solid var(--color-hairline); font-weight: 600; }
 .cart-summary__total-value { font: 600 var(--text-title)/1.4 var(--font-display); }
 .cart-summary__checkout-off { background: var(--color-neutral-wash); color: var(--color-muted); }
-.cart-summary__checkout-off:disabled { opacity: 1; }
+.cart-summary__checkout-off:disabled { background: var(--color-neutral-wash); color: var(--color-muted); cursor: not-allowed; opacity: 1; }
 .cart-summary__note { color: var(--color-muted); font-size: var(--step-sm); }
 @media (max-width: 64rem) {
     .cart-page__grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
@@ -365,7 +368,7 @@ html:has(> body.site) { scroll-padding-top: calc(var(--nav-h) + var(--space-md))
 .checkout-summary__total dt { color: var(--color-ink); font-weight: 600; }
 .checkout-summary__total dd { font: 600 var(--text-title)/1.4 var(--font-display); }
 .checkout-summary__note { color: var(--color-muted); font-size: var(--step-sm); }
-.checkout-summary [data-checkout-submit]:disabled { background: var(--color-neutral-wash); color: var(--color-muted); opacity: 1; }
+.checkout-summary [data-checkout-submit]:disabled { background: var(--color-neutral-wash); color: var(--color-muted); cursor: not-allowed; opacity: 1; }
 @media (max-width: 64rem) {
     .checkout-page__grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
     .checkout-summary { position: static; }
@@ -579,6 +582,190 @@ html:has(> body.site) { scroll-padding-top: calc(var(--nav-h) + var(--space-md))
     .track-map { height: 280px; }
     .track-history, .track-eta, .track-driver, .track-route { padding: 20px; }
     .track-map-card__head, .track-map-card__foot { padding: 20px; }
+}
+
+/* Masuk staf (Figma "Internal · Masuk staf"): latar krem dengan cahaya hangat dan biji kopi logo, kartu kaca di tengah */
+.login { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 460px); place-content: center; justify-items: center; gap: var(--space-lg); min-height: 100vh; min-height: 100dvh; padding: var(--space-xl) var(--space-md); overflow: clip;
+    background:
+        radial-gradient(360px circle at 9.7% 13.3%, color-mix(in srgb, var(--color-accent) 35%, transparent), transparent),
+        radial-gradient(330px circle at 88.2% 87.8%, color-mix(in srgb, var(--color-brand) 28%, transparent), transparent),
+        radial-gradient(290px circle at 81.3% 12.2%, color-mix(in srgb, var(--color-brown) 10%, transparent), transparent),
+        radial-gradient(260px circle at 20.8% 88.9%, color-mix(in srgb, var(--color-accent) 22%, transparent), transparent),
+        radial-gradient(270px circle at 38.2% 58.7%, color-mix(in srgb, var(--color-accent) 45%, transparent), transparent),
+        radial-gradient(220px circle at 63.2% 27.6%, color-mix(in srgb, var(--color-brand) 40%, transparent), transparent),
+        color-mix(in srgb, var(--color-soft-strong) 55%, var(--color-page)); }
+.login__backdrop { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.login__bean { position: absolute; width: auto; height: var(--h); aspect-ratio: 6.82 / 8.928; filter: drop-shadow(0 12px 12px color-mix(in srgb, var(--color-ink) 18%, transparent)); }
+.login__bean--1 { --h: 150px; left: 12.50%; top: 15.56%; rotate: -24deg; }
+.login__bean--2 { --h: 90px; left: 26.39%; top: 7.78%; rotate: 38deg; }
+.login__bean--3 { --h: 70px; left: 17.36%; top: 57.78%; rotate: 12deg; filter: blur(6px); opacity: 0.7; }
+.login__bean--4 { --h: 130px; left: 20.83%; top: 76.67%; rotate: -48deg; }
+.login__bean--5 { --h: 60px; left: 8.33%; top: 91.11%; rotate: 70deg; filter: blur(4px); opacity: 0.7; }
+.login__bean--6 { --h: 120px; left: 80.56%; top: 13.33%; rotate: 30deg; }
+.login__bean--7 { --h: 80px; left: 70.83%; top: 33.33%; rotate: -20deg; filter: blur(6px); opacity: 0.7; }
+.login__bean--8 { --h: 150px; left: 81.94%; top: 62.22%; rotate: 52deg; }
+.login__bean--9 { --h: 70px; left: 73.61%; top: 84.44%; rotate: -64deg; }
+.login__bean--10 { --h: 56px; left: 90.28%; top: 44.44%; rotate: 15deg; filter: blur(8px); opacity: 0.7; }
+.login__bean--11 { --h: 50px; left: 36.11%; top: 6.67%; rotate: 80deg; filter: blur(10px); opacity: 0.7; }
+.login__bean--12 { --h: 64px; left: 62.50%; top: 91.11%; rotate: -30deg; filter: blur(8px); opacity: 0.7; }
+.login__bean--13 { --h: 170px; left: 59.72%; top: 8.67%; rotate: 28deg; }
+.login__bean--14 { --h: 130px; left: 29.17%; top: 62.44%; rotate: -36deg; }
+.login__card { display: grid; gap: 20px; width: 100%; padding: 40px; border: 1.5px solid color-mix(in srgb, var(--color-page) 85%, transparent); border-radius: var(--radius-hero); background: color-mix(in srgb, var(--color-page) 32%, transparent); box-shadow: 0 24px 64px color-mix(in srgb, var(--color-brown) 16%, transparent); -webkit-backdrop-filter: blur(32px) saturate(1.2); backdrop-filter: blur(32px) saturate(1.2); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .login__card { background: color-mix(in srgb, var(--color-page) 90%, transparent); } }
+.login__card > .logo { justify-self: start; }
+.login__head { display: grid; gap: var(--space-xs); }
+.login__title { margin: 0; font: 600 var(--text-heading)/1.286 var(--font-display); overflow-wrap: break-word; min-width: 0; }
+.login__lead { margin: 0; color: var(--color-muted); font-size: var(--step-sm); }
+.login__card > .site-flash { margin-top: 0; }
+.login__form { display: grid; gap: 20px; }
+.login__remember { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: var(--step-sm); cursor: pointer; }
+.login__remember input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--color-focus); cursor: pointer; }
+.login__back { padding: var(--space-2xs); border-radius: 4px; color: var(--color-brown); font-size: var(--step-sm); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.login__back:hover { color: var(--color-ink); }
+
+@media (max-width: 40rem) {
+    .login { align-content: start; padding-top: var(--space-2xl); }
+    .login__card { padding: 28px 24px; }
+    .login__bean--2, .login__bean--3, .login__bean--5, .login__bean--7, .login__bean--9, .login__bean--10, .login__bean--11, .login__bean--12, .login__bean--13, .login__bean--14 { display: none; }
+    .login__bean--1 { --h: 72px; left: -6%; top: 2%; }
+    .login__bean--4 { --h: 64px; left: 2%; top: 88%; }
+    .login__bean--6 { --h: 64px; left: 82%; top: 1%; }
+    .login__bean--8 { --h: 72px; left: 84%; top: 86%; }
+}
+
+/* Panel internal (Figma "Internal · Hallmark"): bar atas putih, isi di atas krem, kartu putih bergaris tipis */
+body.site:has(> .panel-bar) { background: linear-gradient(var(--color-soft), var(--color-soft)), var(--color-page); }
+.panel-bar { position: relative; z-index: var(--z-sticky-nav); border-bottom: 1px solid var(--color-hairline); background: var(--color-page); }
+.panel-bar__inner { display: flex; align-items: center; gap: var(--space-xl); min-height: 72px; }
+.panel-bar .logo { flex: none; }
+.panel-nav { display: flex; align-items: center; gap: var(--space-2xs); min-width: 0; }
+.panel-nav__link { display: inline-flex; align-items: center; min-height: 36px; padding: var(--space-xs) 14px; border-radius: var(--radius-sm); color: var(--color-muted); font-size: var(--step-sm); font-weight: 500; text-decoration: none; white-space: nowrap; transition: background-color var(--dur-micro) var(--ease-site), color var(--dur-micro) var(--ease-site); }
+:where(.site) a.panel-nav__link { text-decoration: none; }
+a.panel-nav__link:hover { background: var(--color-soft); color: var(--color-ink); }
+.panel-nav__link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.panel-nav__link.is-active { background: var(--color-soft-strong); color: var(--color-ink); font-weight: 600; }
+.panel-nav__link.is-soon { color: var(--color-field); cursor: not-allowed; }
+.panel-bar__account { display: flex; align-items: center; gap: var(--space-md); margin-inline-start: auto; }
+.panel-bar__user { display: grid; line-height: 1.3; text-align: end; }
+.panel-bar__name { font-size: var(--step-sm); font-weight: 600; }
+.panel-bar__role { color: var(--color-muted); font-size: var(--step-xs); }
+.panel-bar form { margin: 0; }
+
+.panel-main { display: grid; gap: var(--space-lg); padding-block: var(--space-xl) var(--space-2xl); }
+.panel-main > .site-flash { margin-top: 0; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-md); }
+.panel-head__text { display: grid; gap: var(--space-2xs); min-width: 0; }
+.panel-head__title { font-size: var(--text-heading); font-weight: 600; line-height: 1.3; }
+.panel-head__subtitle { color: var(--color-muted); }
+.panel-body { display: grid; gap: var(--space-lg); min-width: 0; }
+
+.panel-card { display: grid; align-content: start; gap: var(--space-md); min-width: 0; padding: var(--space-lg); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background: var(--color-page); }
+.panel-card--flush { gap: 0; padding: 0; overflow: clip; }
+.panel-card--flush > .panel-card__head { padding: var(--space-md) var(--space-lg); border-bottom: 1px solid var(--color-hairline); }
+.panel-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-md); }
+.panel-card__heading { display: grid; gap: var(--space-2xs); min-width: 0; }
+.panel-card__title { font-size: var(--text-title); font-weight: 600; line-height: 1.4; }
+.panel-card__note { color: var(--color-muted); font-size: var(--step-sm); }
+.panel-card__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
+.panel-empty { padding: var(--space-lg); border-radius: var(--radius-md); background: var(--color-neutral-wash); color: var(--color-muted); font-size: var(--step-sm); }
+
+/* Antrean hari ini: empat kolom bersekat garis, tugas kosong diredupkan */
+.queue { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.queue > li + li { border-inline-start: 1px solid var(--color-hairline); }
+.queue__task { display: grid; gap: var(--space-2xs); height: 100%; padding: var(--space-lg); text-decoration: none; transition: background-color var(--dur-micro) var(--ease-site); }
+:where(.site) a.queue__task { text-decoration: none; }
+.queue__task:hover { background: var(--color-soft); }
+.queue__task:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.queue__count { font-family: var(--font-display); font-size: 2rem; font-weight: 600; line-height: 1.25; }
+.queue__label { font-weight: 600; }
+.queue__note { color: var(--color-muted); font-size: var(--step-xs); }
+.queue > li:nth-child(3) > .queue__task:not(.is-empty) { background: var(--color-accent-wash); }
+.queue__task.is-empty .queue__count, .queue__task.is-empty .queue__label { color: var(--color-muted); }
+
+/* Penjualan 7 hari: ringkasan di kiri, batang per hari di kanan */
+.sales { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-xl); align-items: stretch; }
+.sales__totals { display: grid; align-content: start; gap: var(--space-lg); margin: 0; }
+.sales__totals dt { color: var(--color-muted); font-size: var(--step-sm); }
+.sales__totals dd { margin: 0; font-family: var(--font-display); font-size: var(--step-2xl); font-weight: 600; line-height: 1.3; }
+.sales__empty { align-self: center; padding: var(--space-xl) var(--space-lg); border-radius: var(--radius-md); background: var(--color-neutral-wash); color: var(--color-muted); font-size: var(--step-sm); text-align: center; }
+.bar-chart { --plot-h: 220px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-sm); }
+.bar-chart__axis { position: relative; height: var(--plot-h); min-width: 3.5em; color: var(--color-muted); font-size: var(--step-xs); line-height: 1; }
+.bar-chart__axis span { position: absolute; right: 0; bottom: calc(var(--plot-h) * var(--step) / 4); translate: 0 50%; white-space: nowrap; }
+.bar-chart__bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; background: repeating-linear-gradient(to bottom, var(--color-hairline) 0 1px, transparent 1px calc(var(--plot-h) / 4)) top / 100% calc(var(--plot-h) + 1px) no-repeat; }
+.bar-chart__day { display: grid; grid-template-rows: var(--plot-h) auto; justify-items: center; gap: var(--space-xs); }
+.bar-chart__bar { position: relative; align-self: end; width: min(36px, 70%); height: max(calc(var(--plot-h) * var(--value)), 2px); border-radius: 4px 4px 0 0; background: var(--color-brown); cursor: default; }
+.bar-chart__bar.is-today { background: var(--color-brand); }
+.bar-chart__bar:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.bar-chart__label { color: var(--color-muted); font-size: var(--step-xs); white-space: nowrap; }
+.bar-chart__tip { position: absolute; bottom: calc(100% + var(--space-xs)); left: 50%; z-index: var(--z-base); display: grid; gap: var(--space-3xs); width: max-content; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-sm); background: var(--color-dark); color: var(--color-on-dark); font-size: var(--step-xs); line-height: 1.4; opacity: 0; pointer-events: none; translate: -50% 4px; transition: opacity var(--dur-micro) var(--ease-site), translate var(--dur-micro) var(--ease-site); }
+.bar-chart__tip span { color: var(--color-on-dark-muted); }
+.bar-chart__bar:is(:hover, :focus-visible) .bar-chart__tip { opacity: 1; translate: -50% 0; }
+.bar-chart__day:first-child .bar-chart__tip { left: 0; translate: 0 4px; }
+.bar-chart__day:first-child .bar-chart__bar:is(:hover, :focus-visible) .bar-chart__tip { translate: 0 0; }
+.bar-chart__day:last-child .bar-chart__tip { left: auto; right: 0; translate: 0 4px; }
+.bar-chart__day:last-child .bar-chart__bar:is(:hover, :focus-visible) .bar-chart__tip { translate: 0 0; }
+
+.panel-disclosure summary { width: fit-content; color: var(--color-brown); font-size: var(--step-sm); font-weight: 500; cursor: pointer; }
+.panel-disclosure summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 2px; }
+.panel-disclosure[open] summary { margin-bottom: var(--space-sm); }
+
+/* Tabel panel: kepala kecil sentence case, angka rata kanan */
+.panel-table__scroll { overflow-x: auto; }
+.panel-table { width: 100%; border-collapse: collapse; font-size: var(--step-sm); }
+.panel-table th { padding: var(--space-xs) var(--space-sm); border-bottom: 1px solid var(--color-hairline); color: var(--color-muted); font-size: var(--step-xs); font-weight: 500; text-align: start; white-space: nowrap; }
+.panel-table td { padding: var(--space-sm); border-bottom: 1px solid var(--color-hairline); vertical-align: top; }
+.panel-table tbody tr:last-child td { border-bottom: 0; }
+.panel-table :is(th, td):first-child { padding-inline-start: 0; }
+.panel-table :is(th, td):last-child { padding-inline-end: 0; }
+.panel-table .is-num { text-align: end; white-space: nowrap; }
+.panel-table__strong { font-weight: 600; }
+:where(.site) a.panel-table__strong { text-decoration: none; }
+a.panel-table__strong:hover { text-decoration: underline; }
+a.panel-table__strong:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 2px; }
+.panel-table--wide { min-width: 560px; }
+.panel-table__sub { display: block; color: var(--color-muted); font-size: var(--step-xs); }
+
+.panel-split { display: grid; grid-template-columns: minmax(0, 1fr) 384px; gap: var(--space-lg); align-items: start; }
+
+/* Stok menipis: tiap produk di atas latar rust tipis dengan tombol restok */
+.low-stock { display: grid; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
+.low-stock__item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2xs) var(--space-md); padding: var(--space-md); border-radius: var(--radius-md); background: var(--color-error-wash); }
+.low-stock__name { grid-column: 1; font-weight: 600; text-decoration: none; }
+:where(.site) a.low-stock__name { text-decoration: none; }
+a.low-stock__name:hover { text-decoration: underline; }
+.low-stock__name:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 2px; }
+.low-stock__meta { grid-column: 1; color: var(--color-muted); font-size: var(--step-xs); }
+.low-stock__item .btn { grid-column: 2; grid-row: 1 / span 2; }
+
+@media (max-width: 75rem) {
+    .panel-split { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 60rem) {
+    .panel-bar__inner { flex-wrap: wrap; gap: 0 var(--space-md); padding-block: var(--space-xs) 0; }
+    .panel-bar__account { gap: var(--space-sm); }
+    .panel-nav { order: 3; flex-basis: 100%; margin-inline: calc(-1 * var(--gutter)); padding: var(--space-xs) var(--gutter); overflow-x: auto; scrollbar-width: none; }
+    .queue { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .queue > li:nth-child(3) { border-inline-start: 0; }
+    .queue > li:nth-child(n + 3) { border-top: 1px solid var(--color-hairline); }
+    .sales { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+    .sales__totals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); }
+    .sales__totals dd { font-size: var(--step-lg); }
+}
+@media (max-width: 40rem) {
+    .panel-bar__user { display: none; }
+    .panel-card { padding: var(--space-md); }
+    .panel-card--flush { padding: 0; }
+    .panel-card--flush > .panel-card__head { padding: var(--space-md); }
+    .queue__task { padding: var(--space-md); }
+    .queue__count { font-size: var(--step-2xl); }
+    .sales__totals { grid-template-columns: minmax(0, 1fr); }
+    .bar-chart { --plot-h: 180px; }
+    .bar-chart__month { display: none; }
+    .low-stock__item { grid-template-columns: minmax(0, 1fr); }
+    .low-stock__item .btn { grid-column: 1; grid-row: auto; justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .panel-nav__link, .queue__task, .bar-chart__tip { transition: none; }
 }
 
 /* Kolom isian: label 14px, kolom 48px, fokus memakai cincin rust 2px */

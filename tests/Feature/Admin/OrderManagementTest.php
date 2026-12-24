@@ -228,9 +228,8 @@ class OrderManagementTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Pesanan perlu ditindaklanjuti')
-            ->assertSeeInOrder(['2', 'Siapkan untuk diambil', '1', 'Menunggu diambil pelanggan'])
-            ->assertDontSee('Perlu dipesankan kurir')
+            ->assertSee('Antrean hari ini')
+            ->assertSeeInOrder(['2', 'Siapkan untuk diambil', '1', 'Menunggu diambil pelanggan', '0', 'Perlu dipesankan kurir', 'Tidak ada'])
             ->assertSee(route('admin.orders.index', ['status' => 'paid', 'tipe' => 'pickup']));
     }
 

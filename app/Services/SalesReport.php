@@ -21,6 +21,8 @@ use Illuminate\Support\Collection;
 class SalesReport
 {
     /**
+     * Bila $bucketCount kosong, jumlah kelompok mengikuti periode (mis. 30 hari).
+     *
      * @return array{
      *     period: SalesPeriod,
      *     from: Carbon,
@@ -29,12 +31,13 @@ class SalesReport
      *     totals: array{revenue: int, kg: float, orders: int}
      * }
      */
-    public function build(SalesPeriod $period, ?Product $product = null): array
+    public function build(SalesPeriod $period, ?Product $product = null, ?int $bucketCount = null): array
     {
         $now = now()->timezone(config('app.timezone'));
+        $bucketCount ??= $period->bucketCount();
 
         $starts = collect([$period->bucketStart($now)]);
-        while ($starts->count() < $period->bucketCount()) {
+        while ($starts->count() < $bucketCount) {
             $starts->prepend($period->previousBucket($starts->first()));
         }
         $from = $starts->first();

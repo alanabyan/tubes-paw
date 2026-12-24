@@ -1,4 +1,4 @@
-<x-layouts.panel title="Persetujuan Restok">
+<x-layouts.panel title="Persetujuan restok">
     @error('restock')
         <p class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-100" role="alert">{{ $message }}</p>
     @enderror

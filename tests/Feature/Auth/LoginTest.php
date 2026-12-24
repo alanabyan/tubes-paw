@@ -15,7 +15,32 @@ class LoginTest extends TestCase
     {
         $this->get(route('login'))
             ->assertOk()
-            ->assertSee('Masuk sebagai admin atau owner');
+            ->assertSee('Masuk staf')
+            ->assertSee('Untuk admin dan pemilik Fakoe Kopi.')
+            ->assertSee('name="remember"', false)
+            ->assertSee('href="'.route('home').'"', false);
+    }
+
+    public function test_logout_message_is_shown_on_the_login_card(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->post(route('logout'))
+            ->assertRedirect(route('login'));
+
+        $this->get(route('login'))
+            ->assertSeeInOrder(['Masuk staf', 'Anda sudah keluar.', 'name="email"'], false);
+    }
+
+    public function test_failed_login_keeps_email_and_shows_error_under_the_field(): void
+    {
+        $admin = User::factory()->create();
+
+        $this->from(route('login'))->post(route('login.store'), ['email' => $admin->email, 'password' => 'salah']);
+
+        $this->get(route('login'))
+            ->assertSee('value="'.$admin->email.'"', false)
+            ->assertSee('aria-invalid="true"', false)
+            ->assertSee('Email atau password salah.');
     }
 
     public function test_admin_is_redirected_to_admin_dashboard(): void

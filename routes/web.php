@@ -61,6 +61,7 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', Admin\DashboardController::class)->name('dashboard');
+        Route::get('/dashboard/penjualan.csv', Admin\SalesExportController::class)->name('sales.export');
 
         Route::resource('produk', Admin\ProductController::class)
             ->except(['show', 'destroy'])
