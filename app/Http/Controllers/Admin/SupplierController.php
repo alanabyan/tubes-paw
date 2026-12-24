@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SupplierRequest;
 use App\Models\Supplier;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -18,14 +19,12 @@ class SupplierController extends Controller
 {
     public function index(): View
     {
-        return view('admin.suppliers.index', [
-            'suppliers' => Supplier::query()->withCount('restockRequests')->orderBy('name')->paginate(20),
-        ]);
+        return $this->listWithForm(null);
     }
 
     public function create(): View
     {
-        return view('admin.suppliers.create', ['supplier' => new Supplier]);
+        return $this->listWithForm(new Supplier);
     }
 
     public function store(SupplierRequest $request): RedirectResponse
@@ -38,18 +37,18 @@ class SupplierController extends Controller
 
     public function edit(Supplier $supplier): View
     {
-        return view('admin.suppliers.edit', ['supplier' => $supplier]);
+        return $this->listWithForm($supplier);
     }
 
     public function update(SupplierRequest $request, Supplier $supplier): RedirectResponse
     {
         $supplier->update($request->validated());
 
-        return redirect()->route('admin.suppliers.index')
+        return redirect()->route('admin.suppliers.index', $request->only('page'))
             ->with('status', "Supplier {$supplier->name} diperbarui.");
     }
 
-    public function destroy(Supplier $supplier): RedirectResponse
+    public function destroy(Request $request, Supplier $supplier): RedirectResponse
     {
         if ($supplier->restockRequests()->exists()) {
             return back()->withErrors([
@@ -59,7 +58,22 @@ class SupplierController extends Controller
 
         $supplier->delete();
 
-        return redirect()->route('admin.suppliers.index')
+        return redirect()->route('admin.suppliers.index', $request->only('page'))
             ->with('status', "Supplier {$supplier->name} dihapus.");
+    }
+
+    /**
+     * Daftar supplier; form tambah atau ubah terbuka di dalam daftar bila `$formSupplier` diisi.
+     */
+    private function listWithForm(?Supplier $formSupplier): View
+    {
+        return view('admin.suppliers.index', [
+            'suppliers' => Supplier::query()
+                ->withCount('restockRequests')
+                ->orderBy('name')
+                ->paginate(20)
+                ->withPath(route('admin.suppliers.index')),
+            'formSupplier' => $formSupplier,
+        ]);
     }
 }

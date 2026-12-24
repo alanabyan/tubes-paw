@@ -33,6 +33,59 @@ class SupplierManagementTest extends TestCase
             ->assertSee('Tambah supplier');
     }
 
+    public function test_edit_form_opens_inside_the_list(): void
+    {
+        $gayo = Supplier::factory()->create(['name' => 'Koperasi Tani Gayo', 'address' => "Takengon\nAceh Tengah"]);
+        $dampit = Supplier::factory()->create(['name' => 'UD Dampit Jaya']);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.suppliers.edit', $gayo))
+            ->assertOk()
+            ->assertSee('Ubah Koperasi Tani Gayo')
+            ->assertSee('value="Takengon Aceh Tengah"', false)
+            ->assertDontSee('data-supplier-row="'.$gayo->id.'"', false)
+            ->assertSee('data-supplier-row="'.$dampit->id.'"', false);
+    }
+
+    public function test_create_form_opens_above_the_list(): void
+    {
+        $supplier = Supplier::factory()->create();
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.suppliers.create'))
+            ->assertOk()
+            ->assertSeeInOrder(['Supplier baru', 'Simpan supplier', 'data-supplier-row="'.$supplier->id.'"'], false);
+    }
+
+    public function test_editing_on_a_later_page_returns_to_that_page(): void
+    {
+        Supplier::factory()->count(20)->sequence(fn ($sequence) => ['name' => sprintf('A%02d', $sequence->index)])->create();
+        $last = Supplier::factory()->create(['name' => 'Z Terakhir']);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.suppliers.index', ['page' => 2]))
+            ->assertSee(route('admin.suppliers.edit', ['supplier' => $last, 'page' => 2]));
+
+        // Dibuka tanpa nomor halaman: formnya tetap tampil di atas daftar.
+        $this->get(route('admin.suppliers.edit', $last))->assertSee('Ubah Z Terakhir');
+
+        $this->put(route('admin.suppliers.update', ['supplier' => $last, 'page' => 2]), ['name' => 'Z Terakhir', 'phone' => '0811111111'])
+            ->assertRedirect(route('admin.suppliers.index', ['page' => 2]));
+    }
+
+    public function test_only_unused_suppliers_offer_delete(): void
+    {
+        $used = Supplier::factory()->create();
+        RestockRequest::factory()->for($used)->create();
+        $unused = Supplier::factory()->create();
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.suppliers.index'))
+            ->assertSee('1 pengajuan restok')
+            ->assertSee('aria-label="Hapus '.e($unused->name).'"', false)
+            ->assertDontSee('aria-label="Hapus '.e($used->name).'"', false);
+    }
+
     public function test_admin_can_create_supplier(): void
     {
         $this->actingAs($this->admin)

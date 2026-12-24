@@ -1158,6 +1158,36 @@ body.site:has(> .panel) { background: linear-gradient(var(--color-soft), var(--c
 .restock-form .btn { justify-self: start; }
 .restock-form p a { text-decoration: underline; text-underline-offset: 3px; }
 
+/* Supplier: baris daftar, form tambah dan ubah terbuka di dalamnya */
+.supplier-list { container-type: inline-size; }
+.supplier-list ul { margin: 0; padding: 0; border-top: 1px solid var(--color-ink); list-style: none; }
+.supplier-list li { border-bottom: 1px solid var(--color-hairline); }
+.supplier-list li:last-child { border-bottom: 0; }
+.supplier-list__row { display: grid; grid-template-columns: minmax(0, 1fr) 180px 200px 160px; align-items: center; gap: var(--space-lg); padding-block: 20px; }
+.supplier-list__name { min-width: 0; overflow-wrap: anywhere; }
+.supplier-list__name h2 { font: 600 var(--text-title)/1.4 var(--font-display); }
+.supplier-list :is(.supplier-list__name p, .supplier-list__usage) { color: var(--color-muted); font-size: var(--step-sm); }
+.supplier-list__phone { justify-self: start; font-weight: 500; overflow-wrap: anywhere; }
+:where(.site) a.supplier-list__phone { text-decoration: none; }
+.supplier-list__phone:hover { text-decoration: underline; text-underline-offset: 3px; }
+.supplier-list__actions { display: flex; justify-content: end; gap: var(--space-xs); }
+.supplier-list__actions form { margin: 0; }
+.supplier-form { display: grid; gap: var(--space-md); margin: 0; padding: var(--space-lg); border-radius: var(--radius-card); background: var(--color-soft); }
+.supplier-form h2 { font: 600 var(--step-md)/1.5 var(--font-body); overflow-wrap: anywhere; }
+.supplier-form + ul { margin-top: var(--space-xl); }
+.supplier-form__fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); }
+@container (max-width: 860px) {
+    .supplier-list__row { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2xs) var(--space-md); }
+    .supplier-list__name { grid-column: 1 / -1; }
+    .supplier-list__phone { grid-column: 1; }
+    .supplier-list__usage { grid-column: 1; }
+    .supplier-list__actions { grid-column: 2; grid-row: 2 / span 2; align-self: end; }
+    .supplier-form__fields { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 420px) {
+    .supplier-form { padding: 20px var(--space-md); }
+}
+
 /* Tabel panel: kepala kecil sentence case, angka rata kanan */
 .panel-table__scroll { overflow-x: auto; }
 .panel-table { width: 100%; border-collapse: collapse; font-size: var(--step-sm); }
