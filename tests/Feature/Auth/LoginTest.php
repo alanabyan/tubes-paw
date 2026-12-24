@@ -21,7 +21,13 @@ class LoginTest extends TestCase
             ->assertSee('href="'.route('home').'"', false);
     }
 
-    public function test_logout_message_is_shown_on_the_login_card(): void
+    public function test_password_is_hidden_by_default_with_a_button_to_show_it(): void
+    {
+        $this->get(route('login'))
+            ->assertSeeInOrder(['id="password"', 'type="password"', 'data-password-toggle="password"', 'aria-label="Lihat password"'], false);
+    }
+
+    public function test_logout_message_is_shown_on_the_login_page(): void
     {
         $this->actingAs(User::factory()->create())
             ->post(route('logout'))

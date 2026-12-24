@@ -140,6 +140,20 @@ class CatalogTest extends TestCase
         $this->get('/produk/abc')->assertNotFound();
     }
 
+    public function test_product_page_shows_its_own_photo_and_falls_back_to_the_sample_photo(): void
+    {
+        $withPhoto = Product::factory()->create(['name' => 'Robusta Dampit', 'image_path' => 'images/produk/dampit.png']);
+        $withoutPhoto = Product::factory()->create(['image_path' => null]);
+
+        $this->get(route('catalog.show', $withPhoto))
+            ->assertSee(asset('images/produk/kecil/dampit-besar.webp'))
+            ->assertSee('alt="Biji kopi Robusta Dampit"', false);
+
+        $this->get(route('catalog.show', $withoutPhoto))
+            ->assertDontSee('-besar.webp')
+            ->assertSee('upload.wikimedia.org');
+    }
+
     public function test_price_rows_carry_the_product_photo_for_the_hover_preview(): void
     {
         Product::factory()->create(['name' => 'Arabika Gayo', 'image_path' => 'images/produk/gayo.png']);

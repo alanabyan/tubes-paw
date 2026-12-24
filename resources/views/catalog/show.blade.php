@@ -11,12 +11,18 @@
         </a>
 
         <div class="offer">
-            <x-site.photo
-                :name="$product->type === App\Enums\CoffeeType::Robusta ? 'robusta' : 'arabika'"
-                class="offer__photo"
-                sizes="(min-width: 60rem) 55vw, 100vw"
-                priority
-            />
+            @if ($product->largePhotoUrl())
+                <figure class="photo offer__photo">
+                    <img src="{{ $product->largePhotoUrl() }}" width="1280" height="1280" alt="Biji kopi {{ $product->name }}" fetchpriority="high">
+                </figure>
+            @else
+                <x-site.photo
+                    :name="$product->type === App\Enums\CoffeeType::Robusta ? 'robusta' : 'arabika'"
+                    class="offer__photo"
+                    sizes="(min-width: 60rem) 55vw, 100vw"
+                    priority
+                />
+            @endif
 
             <section class="offer__info" aria-labelledby="produk-heading">
                 <div class="offer__title">

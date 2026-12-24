@@ -105,6 +105,20 @@ class Product extends Model
     }
 
     /**
+     * URL foto versi besar (WebP "-besar" di folder "kecil") untuk halaman detail, atau null bila belum ada.
+     */
+    public function largePhotoUrl(): ?string
+    {
+        if (! $this->image_path) {
+            return null;
+        }
+
+        $largePath = dirname($this->image_path).'/kecil/'.pathinfo($this->image_path, PATHINFO_FILENAME).'-besar.webp';
+
+        return is_file(public_path($largePath)) ? asset($largePath) : null;
+    }
+
+    /**
      * Stok yang masih bisa dibeli = stok fisik − reservasi.
      *
      * Butuh scope `withReservedKg()`; tanpa itu reservasi dianggap 0.

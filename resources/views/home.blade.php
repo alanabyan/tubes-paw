@@ -38,7 +38,7 @@
                         <li @class(['product-card', 'product-card--out' => ! $product->canBeOrdered()])>
                             @if ($product->thumbnailUrl())
                                 <figure class="photo product-card__photo">
-                                    <img src="{{ $product->thumbnailUrl() }}" width="640" height="640" alt="Kemasan biji kopi {{ $product->name }}" loading="lazy">
+                                    <img src="{{ $product->thumbnailUrl() }}" width="640" height="640" alt="Biji kopi {{ $product->name }}" loading="lazy">
                                 </figure>
                             @else
                                 <figure class="photo photo--empty product-card__photo">

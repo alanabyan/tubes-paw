@@ -1,6 +1,6 @@
 @props(['name', 'label', 'value' => null, 'type' => 'text', 'hint' => null, 'multiline' => false])
 
-{{-- Kolom isian halaman publik (desain Figma: label 14px, kolom 48px, fokus cincin 2px). Atribut lain diteruskan ke input. --}}
+{{-- Kolom isian halaman publik (desain Figma: label 14px, kolom 48px, fokus cincin 2px). Atribut lain diteruskan ke input; isi komponen (mis. tombol) tampil di ujung kolom. --}}
 @php
     $id = $attributes->get('id', $name);
     $hasError = $errors->has($name);
@@ -30,6 +30,8 @@
                 @if ($hasError) aria-invalid="true" @endif
             >
         @endif
+
+        {{ $slot }}
     </div>
 
     @if ($hasError)

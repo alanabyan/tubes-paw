@@ -137,6 +137,30 @@ document.querySelectorAll('[data-copy]').forEach((button) => {
     });
 });
 
+/**
+ * Tombol lihat atau sembunyikan password. Tersembunyi tanpa JavaScript, dan password
+ * disembunyikan lagi sebelum form dikirim supaya browser tetap mengenalinya sebagai password.
+ *
+ * <button type="button" data-password-toggle="password" aria-label="Lihat password" hidden><svg>…</svg></button>
+ */
+document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+    const input = document.getElementById(button.dataset.passwordToggle);
+
+    if (!input) {
+        return;
+    }
+
+    const show = (visible) => {
+        input.type = visible ? 'text' : 'password';
+        button.classList.toggle('is-visible', visible);
+        button.setAttribute('aria-label', visible ? 'Sembunyikan password' : 'Lihat password');
+    };
+
+    button.hidden = false;
+    button.addEventListener('click', () => show(input.type === 'password'));
+    input.form?.addEventListener('submit', () => show(false));
+});
+
 // Daftar harga: foto produk muncul dan mengikuti kursor saat baris disorot (hanya perangkat dengan mouse).
 const rowPreviewList = document.querySelector('[data-row-preview]');
 
