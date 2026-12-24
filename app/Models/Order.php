@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\DeliveryStatus;
 use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use Database\Factories\OrderFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -82,6 +85,23 @@ class Order extends Model
         } while (self::query()->where('code', $code)->exists());
 
         return $code;
+    }
+
+    /**
+     * Pesanan yang menunggu tindakan admin: lunas dan belum diproses, perlu pengembalian dana,
+     * atau kurirnya gagal sehingga harus dipesan ulang. Barang yang siap diambil tidak termasuk,
+     * karena yang ditunggu adalah pelanggannya.
+     *
+     * @param  Builder<Order>  $query
+     */
+    #[Scope]
+    protected function waitingForAdmin(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->whereIn('status', [OrderStatus::Paid, OrderStatus::NeedsRefund])
+            ->orWhere(fn (Builder $query) => $query
+                ->where('status', OrderStatus::Shipping)
+                ->whereHas('delivery', fn (Builder $query) => $query->whereIn('status', DeliveryStatus::failed()))));
     }
 
     /**

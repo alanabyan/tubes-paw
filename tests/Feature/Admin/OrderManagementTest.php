@@ -228,9 +228,64 @@ class OrderManagementTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Antrean hari ini')
-            ->assertSeeInOrder(['2', 'Siapkan untuk diambil', '1', 'Menunggu diambil pelanggan', '0', 'Perlu dipesankan kurir', 'Tidak ada'])
-            ->assertSee(route('admin.orders.index', ['status' => 'paid', 'tipe' => 'pickup']));
+            ->assertSee('2 pesanan perlu dikerjakan')
+            ->assertSeeInOrder(['Siapkan untuk diambil', '>2<', 'Menunggu diambil pelanggan', '>1<'], false)
+            ->assertDontSee('Pesan kurir');
+    }
+
+    public function test_admin_can_record_a_refund_and_the_order_leaves_the_dashboard(): void
+    {
+        $order = $this->pickupOrder(OrderStatus::NeedsRefund);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.orders.show', $order))
+            ->assertSee('data-order-action="refund"', false)
+            ->assertSee(route('admin.orders.refunded', $order));
+
+        $this->patch(route('admin.orders.refunded', $order))
+            ->assertRedirect(route('admin.orders.show', $order))
+            ->assertSessionHas('status');
+
+        $this->assertSame(OrderStatus::Refunded, $order->fresh()->status);
+        $this->assertTrue($order->fresh()->handledBy->is($this->admin));
+        $this->get(route('admin.orders.show', $order))->assertSee('Dana dikembalikan')->assertDontSee('data-order-action', false);
+        $this->get(route('admin.dashboard'))->assertSee('Semua pesanan sudah dikerjakan');
+
+        $this->withSession(['orders.accessible' => [$order->code]])
+            ->get(route('orders.show', $order->code))
+            ->assertOk()
+            ->assertSee('Dana untuk pesanan ini sudah kami kembalikan.');
+    }
+
+    public function test_only_orders_needing_a_refund_can_be_marked_refunded(): void
+    {
+        $order = $this->pickupOrder(OrderStatus::Paid);
+
+        $this->actingAs($this->admin)
+            ->patch(route('admin.orders.refunded', $order))
+            ->assertSessionHasErrors('order');
+        $this->assertSame(OrderStatus::Paid, $order->fresh()->status);
+
+        $refund = $this->pickupOrder(OrderStatus::NeedsRefund);
+        $this->actingAs(User::factory()->owner()->create())
+            ->patch(route('admin.orders.refunded', $refund))
+            ->assertForbidden();
+        $this->assertSame(OrderStatus::NeedsRefund, $refund->fresh()->status);
+    }
+
+    public function test_dashboard_lists_orders_whose_courier_failed(): void
+    {
+        $failed = Order::factory()->delivery()->create(['status' => OrderStatus::Shipping, 'customer_name' => 'Budi Santoso']);
+        Delivery::factory()->for($failed)->create(['status' => DeliveryStatus::Canceled]);
+        $running = Order::factory()->delivery()->create(['status' => OrderStatus::Shipping, 'customer_name' => 'Sari Dewi']);
+        Delivery::factory()->for($running)->create(['status' => DeliveryStatus::OnGoing]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.dashboard'))
+            ->assertSee('1 pesanan perlu dikerjakan')
+            ->assertSeeInOrder(['Kurir batal, pesan ulang', 'Budi Santoso', 'Kurir dibatalkan', 'Pesan ulang kurir'])
+            ->assertSee('data-work-count="admin.orders.index">1<', false)
+            ->assertDontSee('Sari Dewi');
     }
 
     /**

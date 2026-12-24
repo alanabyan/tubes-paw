@@ -17,6 +17,16 @@ enum DeliveryStatus: string
     case Expired = 'expired';
 
     /**
+     * Status gagal: kurir harus dipesan ulang.
+     *
+     * @return list<self>
+     */
+    public static function failed(): array
+    {
+        return [self::Canceled, self::Rejected, self::Expired];
+    }
+
+    /**
      * Label berbahasa Indonesia untuk ditampilkan di antarmuka.
      */
     public function label(): string

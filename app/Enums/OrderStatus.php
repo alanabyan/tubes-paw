@@ -12,6 +12,7 @@ enum OrderStatus: string
     case Expired = 'expired';
     case Failed = 'failed';
     case NeedsRefund = 'needs_refund';
+    case Refunded = 'refunded';
     case Shipping = 'shipping';
     case Delivered = 'delivered';
     case ReadyForPickup = 'ready_for_pickup';
@@ -38,6 +39,7 @@ enum OrderStatus: string
             self::Expired => 'Kedaluwarsa',
             self::Failed => 'Gagal',
             self::NeedsRefund => 'Perlu pengembalian dana',
+            self::Refunded => 'Dana dikembalikan',
             self::Shipping => 'Sedang dikirim',
             self::Delivered => 'Terkirim',
             self::ReadyForPickup => 'Siap diambil',

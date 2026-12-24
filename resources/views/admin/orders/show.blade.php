@@ -43,7 +43,7 @@
             @elseif ($isPickup && $status === App\Enums\OrderStatus::ReadyForPickup)
                 <section class="flex flex-col gap-4 rounded-2xl bg-sky-50 p-5 ring-1 ring-sky-100" data-order-action="picked-up">
                     <div class="flex flex-col gap-1">
-                        <h3 class="font-semibold text-sky-950">Serahkan ke pengambil</h3>
+                        <h3 class="font-semibold text-sky-950">Serahkan barang</h3>
                         <p class="text-sm text-sky-900">Minta pengambil menyebutkan kode pesanan serta nama atau no. HP pemesan, lalu ketik di bawah. Jangan menyalin dari layar ini.</p>
                     </div>
                     <form method="POST" action="{{ route('admin.orders.picked-up', $order) }}" class="grid gap-4 sm:grid-cols-2">
@@ -125,8 +125,20 @@
             @elseif ($status === App\Enums\OrderStatus::Delivered)
                 <p class="rounded-2xl bg-emerald-50 p-5 text-sm text-emerald-800 ring-1 ring-emerald-100">Lalamove melaporkan pesanan sudah sampai.</p>
             @elseif ($status === App\Enums\OrderStatus::NeedsRefund)
-                <p class="rounded-2xl bg-red-50 p-5 text-sm text-red-800 ring-1 ring-red-100">
-                    Pembayaran diterima tetapi stok tidak cukup. Hubungi pelanggan di {{ $order->phone }} untuk pengembalian dana lewat dashboard Midtrans.
+                <section class="flex flex-col gap-3 rounded-2xl bg-red-50 p-5 ring-1 ring-red-100" data-order-action="refund">
+                    <h3 class="font-semibold text-red-950">Kembalikan dana</h3>
+                    <p class="text-sm text-red-800">
+                        Pembayaran sudah diterima, tetapi pesanan tidak bisa diproses. Hubungi pelanggan di {{ $order->phone }}, kembalikan dananya lewat dashboard Midtrans, lalu tandai di sini. Tombol ini hanya mencatat, tidak mengirim uang.
+                    </p>
+                    <form method="POST" action="{{ route('admin.orders.refunded', $order) }}">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit" class="rounded-lg bg-kopi-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-kopi-900">Tandai dana sudah dikembalikan</button>
+                    </form>
+                </section>
+            @elseif ($status === App\Enums\OrderStatus::Refunded)
+                <p class="rounded-2xl bg-stone-50 p-5 text-sm text-stone-700 ring-1 ring-stone-200">
+                    Dana sudah dikembalikan ke pelanggan, dicatat oleh {{ $order->handledBy?->name ?? 'admin' }}.
                 </p>
             @endif
 

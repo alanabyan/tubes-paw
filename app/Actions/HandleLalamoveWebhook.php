@@ -25,11 +25,6 @@ use Illuminate\Support\Facades\Notification;
 class HandleLalamoveWebhook
 {
     /**
-     * Status yang membuat kurir harus dipesan ulang.
-     */
-    private const FAILED_STATUSES = [DeliveryStatus::Canceled, DeliveryStatus::Rejected, DeliveryStatus::Expired];
-
-    /**
      * Status yang berarti sudah ada driver untuk order ini.
      */
     private const DRIVER_STATUSES = [DeliveryStatus::OnGoing, DeliveryStatus::PickedUp, DeliveryStatus::Completed];
@@ -111,7 +106,7 @@ class HandleLalamoveWebhook
             return;
         }
 
-        $wasFailed = in_array($delivery->status, self::FAILED_STATUSES, true);
+        $wasFailed = in_array($delivery->status, DeliveryStatus::failed(), true);
 
         $delivery->fill(['status' => $status]);
 
@@ -139,7 +134,7 @@ class HandleLalamoveWebhook
             $order->update(['status' => OrderStatus::Delivered]);
         }
 
-        if (in_array($status, self::FAILED_STATUSES, true) && ! $wasFailed) {
+        if (in_array($status, DeliveryStatus::failed(), true) && ! $wasFailed) {
             DB::afterCommit(function () use ($delivery): void {
                 Notification::send(User::query()->admins()->get(), new CourierNeedsAttentionNotification($delivery));
             });

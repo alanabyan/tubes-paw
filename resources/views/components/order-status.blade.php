@@ -15,5 +15,5 @@
     'bg-sky-100 text-sky-800' => in_array($shownStatus, [App\Enums\OrderStatus::Paid, App\Enums\OrderStatus::Shipping, App\Enums\OrderStatus::ReadyForPickup], true),
     'bg-emerald-100 text-emerald-700' => in_array($shownStatus, [App\Enums\OrderStatus::Delivered, App\Enums\OrderStatus::PickedUp], true),
     'bg-red-100 text-red-800' => $shownStatus === App\Enums\OrderStatus::NeedsRefund,
-    'bg-stone-100 text-stone-600' => in_array($shownStatus, [App\Enums\OrderStatus::Expired, App\Enums\OrderStatus::Failed], true),
+    'bg-stone-100 text-stone-600' => in_array($shownStatus, [App\Enums\OrderStatus::Expired, App\Enums\OrderStatus::Failed, App\Enums\OrderStatus::Refunded], true),
 ]) }}>{{ $shownStatus->label() }}</span>

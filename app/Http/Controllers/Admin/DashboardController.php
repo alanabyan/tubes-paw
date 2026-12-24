@@ -10,7 +10,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\StockAlert;
+use App\Services\PanelWorkCounts;
 use App\Services\SalesReport;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -21,61 +24,129 @@ class DashboardController extends Controller
     public const SALES_DAYS = 7;
 
     /**
-     * Banyaknya pesanan di tabel "Perlu tindakan".
+     * Banyaknya pesanan yang tampil per kelompok tugas; sisanya lewat halaman Pesanan.
      */
-    private const ACTION_ORDER_LIMIT = 5;
+    private const ORDERS_PER_TASK = 3;
 
     /**
-     * Dashboard admin: antrean pesanan, penjualan 7 hari, pesanan yang perlu
-     * diurus, alert stok menipis yang masih aktif, dan stok semua produk.
+     * Pesanan yang menunggu admin selama ini (hari) ditonjolkan.
+     */
+    private const LONG_WAIT_DAYS = 2;
+
+    /**
+     * Batas skala takaran stok, dalam kelipatan stok minimum.
+     */
+    private const MAX_STOCK_SCALE = 8;
+
+    /**
+     * Dashboard admin: pesanan yang perlu dikerjakan per tugas, stok menipis,
+     * takaran stok lainnya, dan penjualan 7 hari.
      */
     public function __invoke(SalesReport $salesReport): View
     {
-        $countOrders = fn (OrderStatus $status, ?DeliveryType $type = null): int => Order::query()
-            ->where('status', $status)
-            ->when($type, fn ($query) => $query->where('delivery_type', $type))
-            ->count();
+        $orders = Order::query()
+            ->waitingForAdmin()
+            ->orWhere('status', OrderStatus::ReadyForPickup)
+            ->with(['paidPayment', 'delivery'])
+            ->oldest('id')
+            ->get()
+            ->sortBy(fn (Order $order): int => self::waitingSince($order)->getTimestamp())
+            ->values();
+
+        $openAlerts = StockAlert::query()
+            ->with(['product.restockRequests' => fn ($query) => $query->whereIn('status', PanelWorkCounts::RUNNING_RESTOCK_STATUSES)->latest('id')])
+            ->where('status', StockAlertStatus::Open)
+            ->oldest()
+            ->get()
+            // Yang belum diajukan restok lebih dulu, lalu yang stoknya paling jauh di bawah batas.
+            ->sortBy(fn (StockAlert $alert): array => [$alert->product->restockRequests->isNotEmpty(), self::stockRatio($alert->product) ?? INF])
+            ->values();
+
+        $otherProducts = Product::query()
+            ->where('is_active', true)
+            ->whereKeyNot($openAlerts->pluck('product_id')->all())
+            ->get()
+            ->sortBy(fn (Product $product): float => self::stockRatio($product) ?? INF)
+            ->values();
 
         $sales = $salesReport->build(SalesPeriod::Daily, null, self::SALES_DAYS);
 
         return view('admin.dashboard', [
-            'orderTasks' => [
-                ['label' => 'Siapkan untuk diambil', 'note' => 'Lunas, ambil di gudang', 'count' => $countOrders(OrderStatus::Paid, DeliveryType::Pickup), 'filters' => ['status' => OrderStatus::Paid->value, 'tipe' => DeliveryType::Pickup->value]],
-                ['label' => 'Menunggu diambil pelanggan', 'note' => 'Sudah ditandai siap', 'count' => $countOrders(OrderStatus::ReadyForPickup), 'filters' => ['status' => OrderStatus::ReadyForPickup->value]],
-                ['label' => 'Perlu dipesankan kurir', 'note' => 'Lunas, antar Lalamove', 'count' => $countOrders(OrderStatus::Paid, DeliveryType::Delivery), 'filters' => ['status' => OrderStatus::Paid->value, 'tipe' => DeliveryType::Delivery->value]],
-                ['label' => 'Perlu pengembalian dana', 'note' => 'Hubungi pelanggan', 'count' => $countOrders(OrderStatus::NeedsRefund), 'filters' => ['status' => OrderStatus::NeedsRefund->value]],
-            ],
+            'orderCount' => $orders->where('status', '!=', OrderStatus::ReadyForPickup)->count(),
+            'orderTasks' => self::orderTasks($orders),
+            'openAlerts' => $openAlerts,
+            'alertsToRestock' => $openAlerts->filter(fn (StockAlert $alert): bool => $alert->product->restockRequests->isEmpty())->values(),
+            'otherProducts' => $otherProducts,
+            'waitingSince' => self::waitingSince(...),
+            'longWaitDays' => self::LONG_WAIT_DAYS,
+            'stockRatio' => self::stockRatio(...),
+            'stockScale' => (int) min(self::MAX_STOCK_SCALE, max(2, ceil($otherProducts->max(self::stockRatio(...)) ?? 0))),
             'sales' => $sales,
-            'salesScaleMax' => self::niceCeiling(max(array_column($sales['buckets'], 'revenue'))),
-            'actionOrders' => Order::query()
-                ->with(['items', 'delivery'])
-                ->whereIn('status', [OrderStatus::Paid, OrderStatus::ReadyForPickup, OrderStatus::NeedsRefund])
-                ->oldest()
-                ->limit(self::ACTION_ORDER_LIMIT)
-                ->get(),
-            'openAlerts' => StockAlert::query()
-                ->with('product')
-                ->where('status', StockAlertStatus::Open)
-                ->oldest()
-                ->get(),
-            'products' => Product::query()->orderBy('name')->get(),
+            'salesMax' => max(1, ...array_column($sales['buckets'], 'revenue')),
         ]);
     }
 
     /**
-     * Batas atas sumbu grafik yang enak dibaca (1 sampai 10 kali kelipatan 10, bisa dibagi empat), minimal Rp1 juta.
+     * Kelompokkan pesanan menurut tindakan yang ditunggu; kelompok kosong tidak ikut.
+     *
+     * @param  Collection<int, Order>  $orders
+     * @return list<array{label: string, action: string, count: int, filters: array<string, string>, waitsForAdmin: bool, orders: Collection<int, Order>}>
      */
-    private static function niceCeiling(int $value): int
+    private static function orderTasks(Collection $orders): array
     {
-        $value = max($value, 1_000_000);
-        $magnitude = 10 ** (int) floor(log10($value));
+        $tasks = [
+            // Pesanan berstatus "dikirim" di sini pasti yang kurirnya gagal (Order::waitingForAdmin).
+            ['label' => 'Kurir batal, pesan ulang', 'action' => 'Pesan ulang kurir', 'status' => OrderStatus::Shipping, 'type' => null],
+            ['label' => 'Perlu pengembalian dana', 'action' => 'Kembalikan dana', 'status' => OrderStatus::NeedsRefund, 'type' => null],
+            ['label' => 'Pesan kurir', 'action' => 'Pesan kurir', 'status' => OrderStatus::Paid, 'type' => DeliveryType::Delivery],
+            ['label' => 'Siapkan untuk diambil', 'action' => 'Siapkan barang', 'status' => OrderStatus::Paid, 'type' => DeliveryType::Pickup],
+            ['label' => 'Menunggu diambil pelanggan', 'action' => 'Serahkan barang', 'status' => OrderStatus::ReadyForPickup, 'type' => null],
+        ];
 
-        foreach ([1, 2, 3, 4, 5, 6, 8, 10] as $step) {
-            if ($step * $magnitude >= $value) {
-                return $step * $magnitude;
+        $groups = [];
+
+        foreach ($tasks as $task) {
+            $matching = $orders
+                ->where('status', $task['status'])
+                ->when($task['type'], fn (Collection $orders) => $orders->where('delivery_type', $task['type']));
+
+            if ($matching->isEmpty()) {
+                continue;
             }
+
+            // Halaman Pesanan belum bisa menyaring kurir yang gagal, jadi kelompok itu tampil utuh.
+            $limit = $task['status'] === OrderStatus::Shipping ? $matching->count() : self::ORDERS_PER_TASK;
+
+            $groups[] = [
+                'label' => $task['label'],
+                'action' => $task['action'],
+                'count' => $matching->count(),
+                'filters' => array_filter(['status' => $task['status']->value, 'tipe' => $task['type']?->value]),
+                'waitsForAdmin' => $task['status'] !== OrderStatus::ReadyForPickup,
+                'orders' => $matching->take($limit)->values(),
+            ];
         }
 
-        return 10 * $magnitude;
+        // Barang dan fotonya hanya dimuat untuk pesanan yang tampil, dalam satu kali jalan.
+        Collection::make(array_merge(...array_map(fn (array $group): array => $group['orders']->all(), $groups)))
+            ->load('items.product');
+
+        return $groups;
+    }
+
+    /**
+     * Sejak kapan pesanan menunggu: waktu lunas, atau waktu dibuat bila tidak tercatat.
+     */
+    private static function waitingSince(Order $order): CarbonInterface
+    {
+        return $order->paidPayment?->paid_at ?? $order->created_at;
+    }
+
+    /**
+     * Stok sebagai kelipatan stok minimum, atau null bila produk tidak punya batas minimum.
+     */
+    private static function stockRatio(Product $product): ?float
+    {
+        return $product->min_stock_kg > 0 ? $product->stock_kg / $product->min_stock_kg : null;
     }
 }

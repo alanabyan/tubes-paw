@@ -5,7 +5,7 @@
     $isPickup = $order->delivery_type === App\Enums\DeliveryType::Pickup;
     $delivery = $order->delivery;
     $status = $order->status;
-    $isClosed = in_array($status, [App\Enums\OrderStatus::PendingPayment, App\Enums\OrderStatus::Expired, App\Enums\OrderStatus::Failed], true);
+    $isClosed = in_array($status, [App\Enums\OrderStatus::PendingPayment, App\Enums\OrderStatus::Expired, App\Enums\OrderStatus::Failed, App\Enums\OrderStatus::Refunded], true);
     $warehouseAddress = config('services.warehouse.address');
     $distanceKm = $delivery?->distanceFromWarehouseKm();
     $stateLabels = ['done' => 'selesai', 'current' => 'sedang berjalan', 'todo' => 'belum'];
@@ -67,6 +67,8 @@
                 </ol>
             @elseif ($status === App\Enums\OrderStatus::NeedsRefund)
                 <p class="status-card__message">Pembayaranmu sudah kami terima, tetapi stok ternyata tidak mencukupi. Admin akan menghubungimu untuk pengembalian dana.</p>
+            @elseif ($status === App\Enums\OrderStatus::Refunded)
+                <p class="status-card__message">Dana untuk pesanan ini sudah kami kembalikan. Hubungi admin bila belum kamu terima.</p>
             @elseif ($status === App\Enums\OrderStatus::Failed)
                 <p class="status-card__message">Pembayaran gagal. Silakan buat pesanan baru.</p>
             @else

@@ -63,11 +63,7 @@ class QuoteCourier
         }
 
         return ($order->status === OrderStatus::Paid && $order->delivery->status === DeliveryStatus::NotBooked)
-            || ($order->status === OrderStatus::Shipping && in_array($order->delivery->status, [
-                DeliveryStatus::Canceled,
-                DeliveryStatus::Rejected,
-                DeliveryStatus::Expired,
-            ], true));
+            || ($order->status === OrderStatus::Shipping && in_array($order->delivery->status, DeliveryStatus::failed(), true));
     }
 
     /**

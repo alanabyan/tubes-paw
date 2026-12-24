@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\BookCourier;
 use App\Actions\MarkOrderPickedUp;
 use App\Actions\MarkOrderReadyForPickup;
+use App\Actions\MarkOrderRefunded;
 use App\Actions\QuoteCourier;
 use App\Actions\SyncPaymentStatus;
 use App\Enums\DeliveryType;
@@ -105,6 +106,17 @@ class OrderController extends Controller
 
         return redirect()->route('admin.orders.show', $order)
             ->with('status', "Pesanan {$order->code} sudah diserahkan ke pengambil.");
+    }
+
+    /**
+     * Catat bahwa dana sudah dikembalikan manual lewat dashboard Midtrans (Aturan 19).
+     */
+    public function markRefunded(Request $request, Order $order, MarkOrderRefunded $markOrderRefunded): RedirectResponse
+    {
+        $markOrderRefunded->handle($order, $request->user());
+
+        return redirect()->route('admin.orders.show', $order)
+            ->with('status', "Pesanan {$order->code} dicatat sudah dikembalikan dananya.");
     }
 
     /**

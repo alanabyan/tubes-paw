@@ -76,6 +76,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/pesanan/{order:code}/bukti-bayar', [Admin\OrderController::class, 'receipt'])->name('orders.receipt');
         Route::patch('/pesanan/{order:code}/siap-diambil', [Admin\OrderController::class, 'markReady'])->name('orders.ready');
         Route::patch('/pesanan/{order:code}/sudah-diambil', [Admin\OrderController::class, 'markPickedUp'])->name('orders.picked-up');
+        Route::patch('/pesanan/{order:code}/dana-dikembalikan', [Admin\OrderController::class, 'markRefunded'])->name('orders.refunded');
         Route::post('/pesanan/{order:code}/kurir/cek-ongkir', [Admin\OrderController::class, 'quoteCourier'])->name('orders.courier.quote');
         Route::post('/pesanan/{order:code}/kurir', [Admin\OrderController::class, 'bookCourier'])->name('orders.courier.book');
 

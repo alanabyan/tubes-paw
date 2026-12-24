@@ -78,6 +78,7 @@ class OrderTimeline
             OrderStatus::Shipping => ['label' => 'Sedang diantar', 'tone' => 'orange'],
             OrderStatus::ReadyForPickup => ['label' => 'Siap diambil', 'tone' => 'orange'],
             OrderStatus::Delivered, OrderStatus::PickedUp => ['label' => 'Selesai', 'tone' => 'gold'],
+            OrderStatus::Refunded => ['label' => $status->label(), 'tone' => 'neutral'],
             OrderStatus::Expired, OrderStatus::Failed, OrderStatus::NeedsRefund => ['label' => $status->label(), 'tone' => 'rust'],
         };
     }

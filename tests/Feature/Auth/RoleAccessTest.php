@@ -17,7 +17,7 @@ class RoleAccessTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('<title>Dashboard', false)
-            ->assertSee('Antrean hari ini');
+            ->assertSee('Semua pesanan sudah dikerjakan');
     }
 
     public function test_owner_can_open_owner_dashboard(): void

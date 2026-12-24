@@ -39,8 +39,8 @@ class AdminDashboardSalesTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('Penjualan 7 hari terakhir')
-            ->assertSeeInOrder(['Omzet', "Rp\u{00A0}10.800.000", 'Terjual', '72 kg', 'Pesanan lunas', '2'], false)
-            ->assertSeeInOrder(['9 Des', '10 Des', '11 Des', '12 Des', '13 Des', '14 Des', '15 Des'])
+            ->assertSeeInOrder(["Rp\u{00A0}10.800.000", '72 kg dari 2 pesanan lunas'], false)
+            ->assertSeeInOrder(['1,8 jt', '9 Des', '10 Des', '11 Des', '12 Des', '13 Des', '14 Des', '9 jt', 'Hari ini'])
             ->assertSee('15 Des 2026')
             ->assertSee('Rp&nbsp;9.000.000, 1 pesanan', false)
             ->assertSee('data-sales-table', false)
@@ -56,7 +56,7 @@ class AdminDashboardSalesTest extends TestCase
             ->assertDontSee('data-sales-table', false);
     }
 
-    public function test_dashboard_lists_orders_needing_action_oldest_first(): void
+    public function test_dashboard_groups_orders_by_the_action_they_wait_for(): void
     {
         $older = $this->sale('2026-12-14 10:00:00', 60, 9_000_000, attributes: ['code' => 'FK-LAMA', 'created_at' => now()->subDay()]);
         $newer = $this->sale('2026-12-15 10:00:00', 50, 7_500_000, OrderStatus::NeedsRefund, ['code' => 'FK-BARU']);
@@ -65,9 +65,35 @@ class AdminDashboardSalesTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get(route('admin.dashboard'))
             ->assertSee('data-action-orders', false)
-            ->assertSeeInOrder([$older->code, 'Lunas', $newer->code, 'Perlu pengembalian dana'])
-            ->assertSee(route('admin.orders.show', $older))
+            ->assertSeeInOrder(['Perlu pengembalian dana', route('admin.orders.show', $newer), 'Siapkan untuk diambil', route('admin.orders.show', $older)])
             ->assertDontSee('FK-SELESAI');
+    }
+
+    public function test_orders_are_sorted_by_payment_time_and_long_waits_stand_out(): void
+    {
+        $this->sale('2026-12-15 09:30:00', 50, 7_500_000, attributes: ['customer_name' => 'Bayar Belakangan', 'created_at' => now()->subDays(6)]);
+        $this->sale('2026-12-14 08:15:00', 50, 7_500_000, attributes: ['customer_name' => 'Bayar Kemarin', 'created_at' => now()->subDays(2)]);
+        $this->sale('2026-12-11 10:00:00', 50, 7_500_000, attributes: ['customer_name' => 'Bayar Duluan', 'created_at' => now()->subDays(5)]);
+
+        $response = $this->actingAs(User::factory()->create())
+            ->get(route('admin.dashboard'))
+            ->assertSeeInOrder(['Bayar Duluan', 'Lunas 4 hari lalu', 'Bayar Kemarin', 'Lunas kemarin', 'Bayar Belakangan', 'Lunas hari ini, 09.30']);
+
+        $this->assertSame(1, substr_count($response->getContent(), 'is-late'));
+    }
+
+    public function test_long_task_shows_three_oldest_orders_and_links_to_the_rest(): void
+    {
+        foreach (range(1, 4) as $number) {
+            $this->sale("2026-12-1{$number} 10:00:00", 50, 7_500_000, attributes: ['code' => "FK-NO{$number}", 'created_at' => now()->subDays(5 - $number)]);
+        }
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('admin.dashboard'))
+            ->assertSee('4 pesanan perlu dikerjakan')
+            ->assertSeeInOrder(['FK-NO1', 'FK-NO2', 'FK-NO3', 'Lihat semua 4 pesanan'])
+            ->assertDontSee('FK-NO4')
+            ->assertSee(route('admin.orders.index', ['status' => 'paid', 'tipe' => 'pickup']));
     }
 
     public function test_admin_can_export_seven_day_sales_as_csv(): void

@@ -157,8 +157,7 @@ class StockAlertTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Stok menipis (1)')
-            ->assertSee('Arabika Flores Bajawa');
+            ->assertSeeInOrder(['data-low-stock-alerts', 'Stok menipis', 'Arabika Flores Bajawa', '120 kg', 'batas 200 kg'], false);
     }
 
     public function test_admin_dashboard_hides_alert_box_when_all_stock_is_fine(): void
