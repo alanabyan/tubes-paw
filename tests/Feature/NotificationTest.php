@@ -8,6 +8,7 @@ use App\Models\StockAlert;
 use App\Models\User;
 use App\Notifications\LowStockNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class NotificationTest extends TestCase
@@ -96,6 +97,26 @@ class NotificationTest extends TestCase
             ->assertOk()
             ->assertSee('Stok Robusta Dampit menipis')
             ->assertSee('Segera ajukan restok.');
+    }
+
+    public function test_notification_page_groups_by_day_and_counts_unread(): void
+    {
+        $admin = User::factory()->create();
+        Carbon::setTestNow('2026-12-20 08:15:00');
+        $this->notifyLowStock($admin, 'Robusta Dampit');
+        Carbon::setTestNow('2026-12-23 09:30:00');
+        $this->notifyLowStock($admin, 'Arabika Toraja');
+        Carbon::setTestNow('2026-12-24 10:45:00');
+        $this->notifyLowStock($admin, 'Arabika Gayo');
+
+        $this->actingAs($admin)
+            ->get(route('notifications.index'))
+            ->assertSee('3 belum dibaca.')
+            ->assertSeeInOrder([
+                '<h2>Hari ini</h2>', 'Stok Arabika Gayo menipis', '10.45',
+                '<h2>Kemarin</h2>', 'Stok Arabika Toraja menipis', '09.30',
+                '<h2>Minggu, 20 Desember 2026</h2>', 'Stok Robusta Dampit menipis', '08.15',
+            ], false);
     }
 
     public function test_guest_cannot_see_notifications(): void

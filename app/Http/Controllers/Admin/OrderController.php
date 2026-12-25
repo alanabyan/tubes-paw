@@ -7,6 +7,7 @@ use App\Actions\MarkOrderPickedUp;
 use App\Actions\MarkOrderReadyForPickup;
 use App\Actions\MarkOrderRefunded;
 use App\Actions\QuoteCourier;
+use App\Actions\SendOrderReadyEmail;
 use App\Actions\SyncPaymentStatus;
 use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
@@ -110,12 +111,43 @@ class OrderController extends Controller
         return $paymentReceipt->download($order);
     }
 
-    public function markReady(Order $order, MarkOrderReadyForPickup $markOrderReadyForPickup): RedirectResponse
-    {
-        $markOrderReadyForPickup->handle($order);
+    public function markReady(
+        Order $order,
+        MarkOrderReadyForPickup $markOrderReadyForPickup,
+        SendOrderReadyEmail $sendOrderReadyEmail,
+    ): RedirectResponse {
+        $order = $markOrderReadyForPickup->handle($order);
+        $redirect = redirect()->route('admin.orders.show', $order);
+        $status = "Pesanan {$order->code} ditandai siap diambil.";
 
-        return redirect()->route('admin.orders.show', $order)
-            ->with('status', "Pesanan {$order->code} ditandai siap diambil. Pelanggan bisa melihatnya di halaman pesanan.");
+        if (! $sendOrderReadyEmail->handle($order)) {
+            return $redirect->with('status', $status)->withErrors(['order' => $this->emailFailedMessage($order)]);
+        }
+
+        return $redirect->with('status', "{$status} Email pemberitahuan dikirim ke {$order->email}.");
+    }
+
+    /**
+     * Kirim ulang email "siap diambil", misalnya karena pengiriman pertama gagal.
+     */
+    public function resendReadyEmail(Order $order, SendOrderReadyEmail $sendOrderReadyEmail): RedirectResponse
+    {
+        $redirect = redirect()->route('admin.orders.show', $order);
+
+        if ($order->status !== OrderStatus::ReadyForPickup) {
+            return $redirect->withErrors(['order' => 'Email hanya bisa dikirim ulang selama pesanan menunggu diambil.']);
+        }
+
+        if (! $sendOrderReadyEmail->handle($order)) {
+            return $redirect->withErrors(['order' => $this->emailFailedMessage($order)]);
+        }
+
+        return $redirect->with('status', "Email siap diambil dikirim ulang ke {$order->email}.");
+    }
+
+    private function emailFailedMessage(Order $order): string
+    {
+        return "Email ke {$order->email} belum terkirim. Coba kirim ulang, atau kabari pelanggan lewat nomor {$order->phone}.";
     }
 
     public function markPickedUp(PickUpOrderRequest $request, Order $order, MarkOrderPickedUp $markOrderPickedUp): RedirectResponse

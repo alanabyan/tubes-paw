@@ -48,7 +48,7 @@
             @if ($isPickup && $status === App\Enums\OrderStatus::Paid)
                 <section class="order-action" aria-labelledby="action-heading" data-order-action="ready">
                     <h2 id="action-heading">Siapkan barang</h2>
-                    <p>Siapkan barang di gudang, lalu tandai siap diambil supaya pelanggan tahu bisa datang.</p>
+                    <p>Siapkan barang di gudang, lalu tandai siap diambil. Pelanggan langsung mendapat email berisi alamat gudang.</p>
                     <form method="POST" action="{{ route('admin.orders.ready', $order) }}">
                         @csrf
                         @method('PATCH')
@@ -65,6 +65,11 @@
                         <x-site.field name="code" label="Kode pesanan dari pengambil" autocomplete="off" maxlength="30" required />
                         <x-site.field name="contact" label="Nama atau no. HP pengambil" autocomplete="off" maxlength="150" required />
                         <button type="submit" class="btn btn--primary">Tandai sudah diambil</button>
+                    </form>
+                    <form method="POST" action="{{ route('admin.orders.ready-email', $order) }}" class="order-action__resend">
+                        @csrf
+                        <p>Pelanggan belum menerima email siap diambil di {{ $order->email }}?</p>
+                        <button type="submit" class="btn btn--secondary btn--sm">Kirim ulang email</button>
                     </form>
                 </section>
             @elseif (App\Actions\QuoteCourier::isBookable($order))

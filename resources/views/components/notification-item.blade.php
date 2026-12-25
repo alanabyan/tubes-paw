@@ -14,6 +14,6 @@
             @if ($isUnread)<span class="visually-hidden">(belum dibaca)</span>@endif
         </span>
         <span class="notice__message">{{ $data['message'] ?? '' }}</span>
-        <span class="notice__time">{{ $notification->created_at->diffForHumans() }}</span>
+        <span class="notice__time">{{ $compact ? $notification->created_at->diffForHumans() : $notification->created_at->translatedFormat('H.i') }}</span>
     </button>
 </form>

@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 
@@ -14,9 +16,24 @@ class NotificationController extends Controller
 {
     public function index(Request $request): View
     {
+        $notifications = $request->user()->notifications()->paginate(20);
+
         return view('notifications.index', [
-            'notifications' => $request->user()->notifications()->paginate(20),
+            'notifications' => $notifications,
+            'notificationsByDay' => $notifications->getCollection()
+                ->toBase()
+                ->groupBy(fn (DatabaseNotification $notification): string => self::dayLabel($notification->created_at)),
+            'unreadCount' => $request->user()->unreadNotifications()->count(),
         ]);
+    }
+
+    private static function dayLabel(Carbon $date): string
+    {
+        return match (true) {
+            $date->isToday() => 'Hari ini',
+            $date->isYesterday() => 'Kemarin',
+            default => $date->translatedFormat('l, j F Y'),
+        };
     }
 
     /**
