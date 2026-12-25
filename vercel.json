@@ -2,6 +2,7 @@
   "version": 2,
   "framework": null,
   "outputDirectory": "public",
+  "regions": ["sin1"],
   "crons": [
     { "path": "/cron/expire-orders", "schedule": "0 17 * * *" }
   ],

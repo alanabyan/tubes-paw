@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -14,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
+        $middleware->append(AddSecurityHeaders::class);
 
         // Midtrans tidak mengirim token CSRF; keaslian dicek lewat signature_key.
         $middleware->validateCsrfTokens(except: ['midtrans/notification', 'lalamove/webhook']);
