@@ -132,6 +132,16 @@ Tes memakai SQLite di memori dan balasan tiruan untuk Midtrans dan Lalamove, jad
 
 Stok hanya boleh berubah lewat `app/Actions/ApplyStockMovement.php`, supaya setiap perubahan tercatat.
 
+## Anggota tim
+
+| No. | Nama | NIM |
+| --- | --- | --- |
+| 1 | Alan Abiyan Maftuh | 102042500006 |
+| 2 | Vito Dzaki Adhitya | 102042530023 |
+| 3 | Faqih Alfaro Bahrudin | 102042500082 |
+| 4 | Almira Maulida Azmi | 102042500142 |
+| 5 | Putri Astiana Azahra | 102042500051 |
+
 ## Dokumentasi
 
 - [PRD.md](PRD.md): kebutuhan, aturan bisnis, alur, dan model data
