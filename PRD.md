@@ -206,6 +206,10 @@ Relasi (satu ke banyak, dibaca dari sisi "satu"):
 
 **ERD** (tabel bawaan Laravel seperti `sessions`, `cache`, dan `jobs` tidak ditampilkan)
 
+![ERD Fakoe Kopi: 14 tabel dan relasinya](ERD-Fakoe-Kopi.png)
+
+Versi teks dari diagram yang sama (Mermaid), supaya mudah diperbarui bila tabel berubah:
+
 ```mermaid
 erDiagram
     products ||--o{ product_prices : "riwayat harga"
@@ -219,7 +223,7 @@ erDiagram
     orders ||--o| deliveries : "diantar lewat"
     deliveries ||--o{ delivery_tracking_logs : "log lacak"
     suppliers ||--o{ restock_requests : "memasok"
-    restock_requests |o--o| stock_alerts : "menutup"
+    restock_requests |o--o| stock_alerts : "menindaklanjuti alert"
     users ||--o{ restock_requests : "requested_by"
     users |o--o{ restock_requests : "approved_by"
     users |o--o{ stock_movements : "user_id"
