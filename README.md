@@ -136,7 +136,7 @@ Stok hanya boleh berubah lewat `app/Actions/ApplyStockMovement.php`, supaya seti
 
 | No. | Nama | NIM |
 | --- | --- | --- |
-| 1 | Alan Abiyan Maftuh | 102042500006 |
+| 1 | Alan Abyan Maftuh | 102042500006 |
 | 2 | Vito Dzaki Adhitya | 102042530023 |
 | 3 | Faqih Alfaro Bahrudin | 102042500082 |
 | 4 | Almira Maulida Azmi | 102042500142 |
