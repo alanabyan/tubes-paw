@@ -385,8 +385,8 @@ erDiagram
 **Midtrans (Virtual Account, mode sandbox dulu)**
 
 - Buat transaksi VA lewat **Core API** (`POST /v2/charge`, `payment_type: bank_transfer`, bank dipilih pelanggan, `custom_expiry` 12 jam). Nomor VA ditampilkan di halaman `/pesanan/{code}` milik kita sendiri, bukan popup Midtrans. Simpan `midtrans_order_id`, bank, nomor VA, dan waktu kedaluwarsa.
-- Hanya `MIDTRANS_SERVER_KEY` yang dipakai (charge dan verifikasi signature); `MIDTRANS_CLIENT_KEY` tidak dibutuhkan untuk VA lewat Core API.
-- Endpoint webhook `POST /webhooks/midtrans`: verifikasi `signature_key` sebelum memproses, dan buat prosesnya idempoten (notifikasi yang sama dua kali tidak memotong stok dua kali).
+- Hanya `MIDTRANS_SERVER_KEY` yang dipakai (charge dan cek status transaksi); `MIDTRANS_CLIENT_KEY` tidak dibutuhkan untuk VA lewat Core API.
+- Endpoint webhook `POST /midtrans/notification`: isi notifikasi tidak dipercaya, hanya menjadi pemicu. Status asli selalu diambil dari API Midtrans (`GET /v2/{order_id}/status` dengan server key), jadi notifikasi palsu tidak bisa melunasi pesanan. Prosesnya idempoten (notifikasi yang sama dua kali tidak memotong stok dua kali).
 - Status yang dipetakan: `settlement` → paid, `expire` → expired, `cancel`/`deny` → failed.
 
 **Lalamove API**
@@ -394,7 +394,7 @@ erDiagram
 - Quotation untuk ongkir, lalu Orders untuk memesan kurir, lalu webhook untuk status dan lokasi driver. Simpan `share_link` untuk pelacakan.
 - Quotation dipanggil dua kali per pesanan antar: saat checkout (untuk ongkir pelanggan) dan saat admin memesan kurir (untuk order sungguhan). Jangan pernah membuat order Lalamove dengan quotation dari checkout.
 - Request quotation memakai koordinat titik jemput (gudang, dari konfigurasi) dan titik antar (dari peta pelanggan), serta jenis kendaraan sesuai total berat.
-- Endpoint `POST /webhooks/lalamove`: verifikasi signature, simpan payload mentah di `delivery_tracking_logs.raw_payload`.
+- Endpoint `POST /lalamove/webhook`: verifikasi signature, simpan payload mentah di `delivery_tracking_logs.raw_payload`.
 - Pakai sandbox Lalamove selama pengembangan.
 
 Tidak ada integrasi API harga kopi dunia atau kurs. Harga sepenuhnya diatur admin (lihat Aturan 2 dan Alur 4).
@@ -405,21 +405,23 @@ Semua kunci API disimpan di `.env`, tidak boleh masuk repository.
 
 - **Backend:** Laravel (versi stabil terbaru), PHP 8.3, PostgreSQL di **Neon** (koneksi `pgsql`, `sslmode=require`). Pengembangan lokal boleh memakai PostgreSQL lokal atau branch Neon terpisah; jangan memakai database produksi untuk development.
 - **Catatan Neon:** pakai connection string *pooled* untuk aplikasi di Vercel dan connection string *direct* untuk menjalankan migration. Hindari query khusus MySQL (misalnya `ENUM` bawaan MySQL); enum dibuat dengan kolom string + validasi atau PHP enum.
-- **Frontend:** Blade + Livewire, Tailwind CSS, Chart.js untuk grafik penjualan.
-- **Login admin/owner:** Laravel Breeze, hak akses lewat `users.role` dan middleware (boleh pakai spatie/laravel-permission).
+- **Frontend:** Blade, JavaScript, Tailwind CSS, Chart.js untuk grafik penjualan.
+- **Login admin/owner:** dibuat sendiri dengan fitur autentikasi Laravel, hak akses lewat `users.role` dan middleware `role`.
 - **Tugas terjadwal:** Laravel Scheduler (kedaluwarsa pesanan, cek stok). **Antrean:** driver `database`.
 - **Pengujian:** Pest atau PHPUnit; semua panggilan API luar di-fake dengan `Http::fake()`.
 - Zona waktu `Asia/Jakarta`, bahasa antarmuka Indonesia, format `Rp 1.234.567`.
 
-Struktur yang disarankan:
+Struktur proyek:
 
 ```
-app/Models            // satu model per tabel
-app/Services/Midtrans // buat VA, verifikasi signature
-app/Services/Lalamove // quotation, order, webhook
-app/Actions           // CreateOrder, MarkOrderPaid, ApplyStockMovement, ApproveRestock, UpdateProductPrice
-app/Console/Commands  // ExpireOrders
-app/Http/Controllers  // Public, Admin, Owner, Webhook
+app/Models             // satu model per tabel
+app/Enums              // status pesanan, pembayaran, pengiriman, restok, peran
+app/Services           // Midtrans, Lalamove, Cart, SalesReport, PaymentReceipt, dan lainnya
+app/Actions            // PlaceOrder, HandleMidtransNotification, ApplyStockMovement, DecideRestockRequest, UpdateProductPrice, dan lainnya
+app/Mail               // email pelanggan
+app/Notifications      // notifikasi panel admin dan owner
+app/Console/Commands   // ExpireOrders, SetLalamoveWebhook
+app/Http/Controllers   // halaman publik dan webhook; Admin, Owner, dan Auth di subfolder
 ```
 
 Semua perubahan stok wajib lewat satu action `ApplyStockMovement` di dalam transaksi database dengan penguncian baris (`lockForUpdate`).
@@ -433,7 +435,8 @@ Semua perubahan stok wajib lewat satu action `ApplyStockMovement` di dalam trans
 | Publik | `/keranjang` | Isi keranjang, ubah jumlah, hapus produk, total sementara |
 | Publik | `/checkout` | Data pemesan, pilihan antar atau ambil di tempat, ongkir |
 | Publik | `/pesanan/{code}` | Status pesanan, VA, pelacakan (butuh no. HP atau email) |
-| Webhook | `/webhooks/midtrans`, `/webhooks/lalamove` | Tanpa CSRF, dengan verifikasi signature |
+| Webhook | `/midtrans/notification` | Tanpa CSRF; status dicek langsung ke API Midtrans |
+| Webhook | `/lalamove/webhook` | Tanpa CSRF, dengan verifikasi signature |
 | Auth | `/login` | Login admin dan owner |
 | Admin | `/admin/dashboard` | Ringkasan stok, alert, pesanan terbaru |
 | Admin | `/admin/produk` | CRUD produk |
@@ -447,7 +450,7 @@ Semua perubahan stok wajib lewat satu action `ApplyStockMovement` di dalam trans
 ## 11. Non-fungsional dan keamanan
 
 - Validasi semua input di server (Form Request). Kuantitas harus ≥ `min_order_kg` dan ≤ stok.
-- Verifikasi signature di kedua webhook dan proses secara idempoten.
+- Pastikan keaslian kedua webhook (Midtrans: cek status ke API Midtrans; Lalamove: verifikasi signature) dan proses secara idempoten.
 - Halaman status pesanan hanya terbuka bila kode pesanan dan no. HP atau email cocok; batasi percobaan (rate limit).
 - Batasi laju pada checkout dan login.
 - Route admin dan owner dilindungi middleware peran; owner tidak bisa membuat produk, admin tidak bisa menyetujui restok.
@@ -490,7 +493,7 @@ Tenggat 19 Desember 2026. Fase boleh tumpang tindih karena tim ada 5 orang.
 3. Buat migration, model, factory, dan seeder sesuai bagian 7. Beri foreign key, indeks, dan batasan unik yang disebut di sana.
 4. Semua perubahan stok lewat action `ApplyStockMovement` (transaksi + `lockForUpdate`). Jangan mengubah `stock_kg` di tempat lain.
 5. Bungkus Midtrans dan Lalamove dalam service class. Tulis test dengan `Http::fake()`; jangan memanggil API sungguhan di test.
-6. Webhook wajib verifikasi signature dan idempoten.
+6. Webhook wajib dipastikan keasliannya (lihat bagian 11) dan idempoten.
 7. Semua teks antarmuka berbahasa Indonesia, uang berformat `Rp 1.234.567`, zona waktu `Asia/Jakarta`.
 8. Jalankan test dan `php artisan migrate:fresh --seed` sebelum menyatakan fase selesai. Commit kecil dengan pesan jelas.
 9. Jangan commit `.env` atau kunci API apa pun.

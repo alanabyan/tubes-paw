@@ -1,58 +1,140 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Fakoe Kopi
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Website penjualan biji kopi grosir. Pelanggan memesan tanpa akun (minimal 50 kg per produk), membayar lewat Virtual Account, lalu memilih barang diantar atau diambil di gudang. Admin mengelola produk, harga, stok, dan pesanan. Owner memantau penjualan dan menyetujui restok.
 
-## About Laravel
+Website: https://fakoe.vercel.app
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Pembayaran dan pengiriman memakai mode uji coba (sandbox), jadi tidak ada uang atau kurir sungguhan.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Fitur
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+**Pelanggan**
 
-## Learning Laravel
+- Katalog biji kopi dengan harga per kg dan stok yang tersedia
+- Keranjang berisi banyak produk, checkout tanpa akun
+- Ongkir Lalamove dihitung dari titik di peta sebelum membayar
+- Pembayaran Virtual Account lewat Midtrans, berlaku 12 jam
+- Cek pesanan dengan kode pesanan dan nomor HP atau email, termasuk pelacakan kurir
+- Email saat pesanan dibuat, pembayaran diterima, dan barang siap diambil
+- Bukti bayar PDF
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+**Admin**
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- Produk beserta fotonya, harga dan riwayat perubahannya, stok, dan supplier
+- Pesan kurir Lalamove, atau catat serah terima untuk pesanan yang diambil di gudang
+- Notifikasi stok menipis dan pengajuan restok
+- Grafik penjualan dan ekspor CSV
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+**Owner**
 
-## Agentic Development
+- Grafik penjualan dan stok per produk, ekspor CSV
+- Menyetujui atau menolak pengajuan restok
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Teknologi
+
+| Bagian | Yang dipakai |
+| --- | --- |
+| Backend | Laravel 13, PHP 8.3 atau lebih baru |
+| Tampilan | Blade, JavaScript, Tailwind CSS 4, Vite, Chart.js, Leaflet |
+| Database | PostgreSQL di Neon |
+| Pembayaran | Midtrans Core API (Virtual Account) |
+| Pengiriman | Lalamove API v3 |
+| Hosting | Vercel |
+
+## Menjalankan di komputer sendiri
+
+Yang dibutuhkan: PHP 8.3 atau lebih baru (dengan ekstensi `gd`, `intl`, `pdo_pgsql`, dan `pdo_sqlite`), Composer, serta Node.js dan npm.
+
+1. Unduh proyek dan pasang paketnya.
+
+   ```bash
+   git clone https://github.com/alanabyan/tubes-paw.git
+   cd tubes-paw
+   composer install
+   npm install
+   ```
+
+2. Salin `.env.example` menjadi `.env`, lalu buat kunci aplikasi.
+
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+
+3. Atur database di `.env`. Cara termudah untuk mencoba adalah SQLite:
+
+   ```dotenv
+   DB_CONNECTION=sqlite
+   DB_URL=
+   DB_URL_DIRECT=
+   ```
+
+   Lalu buat berkas databasenya:
+
+   ```bash
+   php -r "touch('database/database.sqlite');"
+   ```
+
+   Untuk PostgreSQL, isi `DB_URL` dan `DB_URL_DIRECT`. Pakai database terpisah, jangan database website yang sedang berjalan.
+
+4. Ganti `SEED_ADMIN_PASSWORD` dan `SEED_OWNER_PASSWORD` di `.env`, lalu buat tabel dan data awal.
+
+   ```bash
+   php artisan migrate --seed
+   ```
+
+5. Bangun tampilan dan jalankan server.
+
+   ```bash
+   npm run build
+   php artisan serve
+   ```
+
+Buka http://localhost:8000. Halaman masuk staf ada di `/login`, dengan email dan password dari variabel `SEED_*` di `.env`.
+
+## Pengaturan layanan luar
+
+Halaman toko dan panel tetap bisa dibuka tanpa kunci di bawah, tetapi fitur terkait tidak berfungsi.
+
+| Variabel di `.env` | Dipakai untuk |
+| --- | --- |
+| `MIDTRANS_SERVER_KEY` | Membuat Virtual Account dan mengecek pembayaran |
+| `LALAMOVE_API_KEY`, `LALAMOVE_API_SECRET` | Ongkir dan pemesanan kurir |
+| `WAREHOUSE_*` | Alamat, koordinat, dan kontak gudang sebagai titik jemput |
+| `MAIL_*` | Mengirim email; dengan `MAIL_MAILER=log`, email hanya ditulis ke file log |
+| `CRON_SECRET` | Mengamankan tugas terjadwal di Vercel |
+
+Alamat webhook yang perlu didaftarkan:
+
+- **Midtrans:** `https://DOMAIN/midtrans/notification`, diisi di dashboard Midtrans
+- **Lalamove:** jalankan `php artisan lalamove:webhook https://DOMAIN/lalamove/webhook`
+
+Webhook tidak bisa menjangkau `localhost`. Di komputer sendiri, status pembayaran tetap diperbarui saat halaman pesanan dibuka.
+
+## Pengujian
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan test
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Tes memakai SQLite di memori dan balasan tiruan untuk Midtrans dan Lalamove, jadi database asli dan layanan luar tidak tersentuh. Jalankan `npm run build` dulu bila belum pernah.
 
-## Contributing
+## Struktur proyek
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Folder | Isi |
+| --- | --- |
+| `app/Actions` | Proses bisnis: membuat pesanan, mencatat pembayaran, mutasi stok, restok |
+| `app/Services` | Midtrans, Lalamove, keranjang, laporan penjualan |
+| `app/Http/Controllers` | Halaman publik, `Admin`, `Owner`, dan webhook |
+| `app/Mail`, `app/Notifications` | Email pelanggan dan notifikasi panel |
+| `resources/views` | Tampilan Blade |
+| `tests/Feature` | Tes otomatis |
 
-## Code of Conduct
+Stok hanya boleh berubah lewat `app/Actions/ApplyStockMovement.php`, supaya setiap perubahan tercatat.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Dokumentasi
 
-## Security Vulnerabilities
+- [PRD.md](PRD.md): kebutuhan, aturan bisnis, alur, dan model data
+- [ERD-Fakoe-Kopi.png](ERD-Fakoe-Kopi.png): diagram database
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+![ERD Fakoe Kopi](ERD-Fakoe-Kopi.png)
