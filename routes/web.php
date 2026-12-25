@@ -49,7 +49,7 @@ Route::get('/pesanan/{code}/status', [OrderController::class, 'status'])->middle
 Route::post('/pesanan/{code}/bayar', [OrderController::class, 'pay'])->middleware('throttle:checkout')->name('orders.pay');
 Route::post('/pesanan/{code}/ganti-bank', [OrderController::class, 'changeBank'])->middleware('throttle:checkout')->name('orders.change-bank');
 
-// Webhook Midtrans; dikecualikan dari CSRF di bootstrap/app.php, keamanan lewat signature_key.
+// Webhook, dikecualikan dari CSRF di bootstrap/app.php. Midtrans: status dicek ulang ke API-nya; Lalamove: signature diverifikasi.
 Route::post('/midtrans/notification', MidtransNotificationController::class)->name('midtrans.notification');
 Route::post('/lalamove/webhook', LalamoveWebhookController::class)->name('lalamove.webhook');
 
