@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Actions\CreateVirtualAccount;
 use App\Actions\PlaceOrder;
 use App\Actions\QuoteDeliveryFee;
+use App\Actions\SendOrderEmail;
 use App\Enums\DeliveryType;
 use App\Enums\VirtualAccountBank;
 use App\Http\Requests\CheckoutRequest;
 use App\Http\Requests\DeliveryQuoteRequest;
+use App\Mail\OrderPlacedMail;
 use App\Services\Cart;
 use App\Services\DeliveryVehicle;
 use App\Services\OrderAccess;
@@ -110,6 +112,7 @@ class CheckoutController extends Controller
         PlaceOrder $placeOrder,
         QuoteDeliveryFee $quoteDeliveryFee,
         CreateVirtualAccount $createVirtualAccount,
+        SendOrderEmail $sendOrderEmail,
     ): RedirectResponse {
         $delivery = null;
 
@@ -140,6 +143,7 @@ class CheckoutController extends Controller
 
         $cart->clear();
         $access->grant($order->code);
+        $emailSent = $sendOrderEmail->handle($order, new OrderPlacedMail($order));
 
         try {
             $createVirtualAccount->handle($order, $request->enum('bank', VirtualAccountBank::class));
@@ -148,6 +152,7 @@ class CheckoutController extends Controller
         }
 
         return redirect()->route('orders.show', $order->code)
-            ->with('status', 'Pesanan berhasil dibuat. Silakan bayar lewat Virtual Account di bawah.');
+            ->with('status', 'Pesanan berhasil dibuat. Silakan bayar lewat Virtual Account di bawah.'
+                .($emailSent ? " Kode pesanan juga kami kirim ke {$order->email}." : ''));
     }
 }

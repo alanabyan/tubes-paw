@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\StockMovementType;
+use App\Mail\OrderPaidMail;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
@@ -24,7 +25,10 @@ use Illuminate\Support\Facades\Notification;
  */
 class HandleMidtransNotification
 {
-    public function __construct(private ApplyStockMovement $applyStockMovement) {}
+    public function __construct(
+        private ApplyStockMovement $applyStockMovement,
+        private SendOrderEmail $sendOrderEmail,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $payload  Isi notifikasi atau balasan GET /v2/{order_id}/status.
@@ -139,6 +143,8 @@ class HandleMidtransNotification
         }
 
         $order->update(['status' => OrderStatus::Paid]);
+
+        DB::afterCommit(fn (): bool => $this->sendOrderEmail->handle($order, new OrderPaidMail($order)));
     }
 
     /**

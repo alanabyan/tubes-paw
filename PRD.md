@@ -112,12 +112,13 @@ Admin dan Owner dibuat lewat seeder. Tidak ada halaman registrasi. Kolom `users.
     | `expired` | VA kedaluwarsa sebelum dibayar | Semua |
     | `failed` | Pembayaran dibatalkan/ditolak | Semua |
     | `needs_refund` | Sudah dibayar tetapi stok tidak cukup (kasus darurat, lihat Aturan 19); diproses admin secara manual | Semua |
+    | `refunded` | Dana sudah dikembalikan manual dan dicatat admin | Semua |
     | `shipping` | Kurir Lalamove sudah dipesan dan sedang mengantar | Antar |
     | `delivered` | Lalamove melaporkan `COMPLETED` | Antar |
     | `ready_for_pickup` | Barang sudah disiapkan di gudang | Ambil di tempat |
     | `picked_up` | Barang sudah diambil pelanggan | Ambil di tempat |
 
-    Alur antar: `pending_payment` → `paid` → `shipping` → `delivered`. Alur ambil di tempat: `pending_payment` → `paid` → `ready_for_pickup` → `picked_up`. Status tidak boleh mundur atau melompat ke jalur lain.
+    Alur antar: `pending_payment` → `paid` → `shipping` → `delivered`. Alur ambil di tempat: `pending_payment` → `paid` → `ready_for_pickup` → `picked_up`. Kasus darurat: `needs_refund` → `refunded`. Status tidak boleh mundur atau melompat ke jalur lain.
 17. Pesanan ambil di tempat hanya bisa ditandai `picked_up` oleh admin setelah kode pesanan dan nama atau no. HP pengambil dicocokkan. Waktu dan admin yang menandai dicatat (`orders.picked_up_at`, `orders.handled_by`).
 18. **Reservasi stok.** Stok tersedia = `stock_kg` − jumlah `qty_kg` di `order_items` milik pesanan berstatus `pending_payment` yang `expires_at`-nya belum lewat. Angka inilah yang ditampilkan di katalog dan dipakai untuk validasi keranjang dan checkout. Reservasi tidak dicatat sebagai mutasi di `stock_movements` (karena barang fisik belum bergerak) dan tidak mengubah `stock_kg`; reservasi dihitung dari pesanan. Pengecekan saat checkout wajib di dalam transaksi dengan `lockForUpdate` pada baris produk supaya dua checkout bersamaan tidak sama-sama lolos.
 19. **Pengaman terakhir.** Jika saat webhook `settlement` stok fisik ternyata tetap tidak cukup (misalnya admin baru saja melakukan penyesuaian stok ke bawah), stok tidak dipotong, pesanan menjadi `needs_refund`, dan admin diberi notifikasi untuk menghubungi pelanggan dan mengembalikan dana secara manual. `stock_kg` tidak boleh pernah bernilai negatif.
@@ -132,9 +133,9 @@ Admin dan Owner dibuat lewat seeder. Tidak ada halaman registrasi. Kolom `users.
 2. Pelanggan mengisi data dan memilih antar atau ambil sendiri.
 3. Jika antar, pelanggan menandai lokasi di peta; sistem memilih jenis kendaraan sesuai total berat, meminta quotation Lalamove, dan menampilkan ongkir.
 4. Dalam satu transaksi dengan `lockForUpdate`, sistem mengecek ulang stok tersedia (setelah dikurangi reservasi, lihat Aturan 18) lalu membuat `orders` (status `pending_payment`, berisi `subtotal`, `delivery_fee`, `total`) + `order_items` dengan harga yang disalin. Jika antar, sistem juga membuat baris `deliveries` berisi alamat, koordinat, dan jenis kendaraan (belum dipesan).
-5. Sistem membuat VA di Midtrans sebesar `orders.total` dan menyimpannya di `payments`.
+5. Sistem mengirim email berisi kode pesanan, total, dan batas waktu bayar, lalu membuat VA di Midtrans sebesar `orders.total` dan menyimpannya di `payments`.
 6. Pelanggan membayar. Midtrans memanggil webhook.
-7. Webhook `settlement`: pesanan jadi `paid`, stok dipotong lewat `stock_movements`, cek stok menipis. Jika stok fisik tidak cukup, pesanan jadi `needs_refund` (Aturan 19).
+7. Webhook `settlement`: pesanan jadi `paid`, stok dipotong lewat `stock_movements`, cek stok menipis, lalu pelanggan menerima email bahwa pembayaran diterima. Jika stok fisik tidak cukup, pesanan jadi `needs_refund` (Aturan 19).
 8. Webhook `expire`: pesanan jadi `expired` dan reservasi stoknya lepas.
 
 **Alur 2: Pengiriman Lalamove**
@@ -176,12 +177,12 @@ Admin dan Owner dibuat lewat seeder. Tidak ada halaman registrasi. Kolom `users.
 
 ## 7. Model data
 
-ERD dibuat setelah website selesai dikerjakan, menyesuaikan migration yang dipakai. Semua jumlah dalam kg, harga dalam Rupiah, semua tabel memakai `id` dan `created_at`/`updated_at` kecuali dinyatakan lain.
+ERD di bawah dibuat dari migration yang dipakai website. Semua jumlah dalam kg, harga dalam Rupiah, semua tabel memakai `id` dan `created_at`/`updated_at` kecuali dinyatakan lain.
 
 | Tabel | Kolom penting | Catatan |
 | --- | --- | --- |
 | users | name, email, password, role (admin/owner) | Dibuat lewat seeder |
-| products | name, type, origin, stock\_kg, min\_stock\_kg, min\_order\_kg (50), price\_per\_kg, is\_active | Stok hanya berubah lewat stock\_movements; harga diisi admin |
+| products | name, type, origin, image\_path (boleh kosong), stock\_kg, min\_stock\_kg, min\_order\_kg (50), price\_per\_kg, is\_active | Stok hanya berubah lewat stock\_movements; harga diisi admin |
 | product\_prices | product\_id, price\_per\_kg, effective\_from, effective\_to (boleh kosong), changed\_by (users) | Riwayat harga; baris dengan effective\_to kosong adalah harga yang berlaku |
 | orders | code (unik), customer\_name, phone, email, delivery\_type, status, subtotal, delivery\_fee, total, picked\_up\_at (boleh kosong), handled\_by (users, boleh kosong) | Tanpa user\_id (guest); delivery\_fee = ongkir yang dibayar pelanggan; status lihat Aturan 16 |
 | order\_items | order\_id, product\_id, qty\_kg (≥ 50), price\_per\_kg, subtotal | Banyak produk per pesanan; unik (order\_id, product\_id); harga disalin saat order |
@@ -192,13 +193,188 @@ ERD dibuat setelah website selesai dikerjakan, menyesuaikan migration yang dipak
 | stock\_alerts | product\_id, stock\_kg, min\_stock\_kg, status (open/closed), restock\_request\_id (boleh kosong) |  |
 | restock\_requests | product\_id, supplier\_id, requested\_kg, status, requested\_by (wajib), approved\_by (boleh kosong), received\_kg | requested\_by admin, approved\_by owner |
 | suppliers | name, phone, address |  |
+| product\_photos | id (uuid), product\_id, mime\_type, large\_base64, small\_base64 | Foto produk yang diunggah admin; disimpan di database karena Vercel tidak punya disk permanen |
+| notifications | id (uuid), type, notifiable\_type, notifiable\_id, data, read\_at (boleh kosong) | Tabel bawaan Laravel untuk ikon lonceng admin dan owner |
 
 Relasi (satu ke banyak, dibaca dari sisi "satu"):
 
-- products → product\_prices, order\_items, stock\_movements, stock\_alerts, restock\_requests
+- products → product\_prices, product\_photos, order\_items, stock\_movements, stock\_alerts, restock\_requests
 - orders → order\_items, payments; orders → deliveries (nol atau satu); deliveries → delivery\_tracking\_logs
 - suppliers → restock\_requests; users → restock\_requests (dua kali: requested\_by dan approved\_by), stock\_movements, deliveries (booked\_by), product\_prices (changed\_by), orders (handled\_by)
 - restock\_requests → stock\_alerts (nol atau satu)
+- users → notifications (relasi polimorfik `notifiable`, tanpa foreign key di database)
+
+**ERD** (tabel bawaan Laravel seperti `sessions`, `cache`, dan `jobs` tidak ditampilkan)
+
+```mermaid
+erDiagram
+    products ||--o{ product_prices : "riwayat harga"
+    products ||--o{ product_photos : "foto"
+    products ||--o{ order_items : "dipesan di"
+    products ||--o{ stock_movements : "mutasi stok"
+    products ||--o{ stock_alerts : "alert stok"
+    products ||--o{ restock_requests : "direstok lewat"
+    orders ||--|{ order_items : "berisi"
+    orders ||--o{ payments : "dibayar lewat"
+    orders ||--o| deliveries : "diantar lewat"
+    deliveries ||--o{ delivery_tracking_logs : "log lacak"
+    suppliers ||--o{ restock_requests : "memasok"
+    restock_requests |o--o| stock_alerts : "menutup"
+    users ||--o{ restock_requests : "requested_by"
+    users |o--o{ restock_requests : "approved_by"
+    users |o--o{ stock_movements : "user_id"
+    users |o--o{ product_prices : "changed_by"
+    users |o--o{ orders : "handled_by"
+    users |o--o{ deliveries : "booked_by"
+    users ||--o{ notifications : "notifiable"
+
+    users {
+        bigint id PK
+        string name
+        string email UK
+        string role "admin / owner"
+        string password
+    }
+
+    suppliers {
+        bigint id PK
+        string name
+        string phone
+        text address "boleh kosong"
+    }
+
+    products {
+        bigint id PK
+        string name
+        string type
+        string origin
+        string image_path "boleh kosong"
+        decimal stock_kg
+        decimal min_stock_kg
+        int min_order_kg "default 50"
+        bigint price_per_kg
+        boolean is_active
+    }
+
+    product_prices {
+        bigint id PK
+        bigint product_id FK
+        bigint price_per_kg
+        timestamp effective_from
+        timestamp effective_to "kosong = berlaku"
+        bigint changed_by FK "users, boleh kosong"
+    }
+
+    product_photos {
+        uuid id PK
+        bigint product_id FK
+        string mime_type
+        text large_base64
+        text small_base64
+    }
+
+    orders {
+        bigint id PK
+        string code UK
+        string customer_name
+        string phone
+        string email
+        string delivery_type
+        string status
+        bigint subtotal
+        bigint delivery_fee
+        bigint total
+        timestamp expires_at
+        timestamp picked_up_at "boleh kosong"
+        bigint handled_by FK "users, boleh kosong"
+    }
+
+    order_items {
+        bigint id PK
+        bigint order_id FK "unik bersama product_id"
+        bigint product_id FK
+        int qty_kg
+        bigint price_per_kg
+        bigint subtotal
+    }
+
+    payments {
+        bigint id PK
+        bigint order_id FK
+        string midtrans_order_id UK
+        string bank
+        string va_number "boleh kosong"
+        string status
+        timestamp paid_at "boleh kosong"
+        timestamp expires_at "boleh kosong"
+    }
+
+    deliveries {
+        bigint id PK
+        bigint order_id FK, UK
+        text dropoff_address
+        decimal dropoff_lat
+        decimal dropoff_lng
+        string service_type
+        string lalamove_quotation_id "boleh kosong"
+        string lalamove_order_id UK "boleh kosong"
+        bigint fee "boleh kosong"
+        string driver_name "boleh kosong"
+        string driver_phone "boleh kosong"
+        string plate "boleh kosong"
+        string share_link "boleh kosong"
+        string status
+        bigint booked_by FK "users, boleh kosong"
+    }
+
+    delivery_tracking_logs {
+        bigint id PK
+        bigint delivery_id FK
+        string status
+        decimal lat "boleh kosong"
+        decimal lng "boleh kosong"
+        json raw_payload
+        timestamp logged_at
+    }
+
+    stock_movements {
+        bigint id PK
+        bigint product_id FK
+        bigint user_id FK "boleh kosong"
+        string type
+        decimal qty_kg
+        string note "boleh kosong"
+    }
+
+    restock_requests {
+        bigint id PK
+        bigint product_id FK
+        bigint supplier_id FK
+        decimal requested_kg
+        string status
+        bigint requested_by FK "users"
+        bigint approved_by FK "users, boleh kosong"
+        decimal received_kg "boleh kosong"
+    }
+
+    stock_alerts {
+        bigint id PK
+        bigint product_id FK
+        decimal stock_kg
+        decimal min_stock_kg
+        string status
+        bigint restock_request_id FK "boleh kosong"
+    }
+
+    notifications {
+        uuid id PK
+        string type
+        string notifiable_type
+        bigint notifiable_id
+        text data
+        timestamp read_at "boleh kosong"
+    }
+```
 
 ## 8. Integrasi
 
